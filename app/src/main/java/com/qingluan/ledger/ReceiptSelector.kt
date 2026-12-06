@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -105,6 +105,7 @@ fun ReceiptSelector(receipt: String, change: (String) -> Unit) {
         }
     }
     IconButton(
+        modifier = Modifier.size(44.dp),
         enabled = !loading && images != null,
         onClick = {
             if (images.orEmpty().isEmpty() && error.isEmpty()) addImage() else managing = true
@@ -116,7 +117,7 @@ fun ReceiptSelector(receipt: String, change: (String) -> Unit) {
             }
         ) {
             Icon(
-                Icons.Outlined.Image,
+                Icons.Rounded.Image,
                 if (images.orEmpty().isEmpty()) "选择票据" else "管理票据，${images.orEmpty().size}张",
                 tint = MaterialTheme.colorScheme.primary,
             )
@@ -156,7 +157,7 @@ fun ReceiptSelector(receipt: String, change: (String) -> Unit) {
                         enabled = !loading && images.orEmpty().size < ReceiptImages.MAX_IMAGES,
                         onClick = ::addImage,
                     ) {
-                        Icon(Icons.Outlined.Image, null, Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Image, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("添加票据")
                     }

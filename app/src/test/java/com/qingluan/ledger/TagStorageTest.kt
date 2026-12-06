@@ -23,10 +23,8 @@ class TagStorageTest {
         assertEquals(listOf(a, b), TagCatalog.decode(TagCatalog.encode(listOf(a, b))))
         assertTrue(
             runCatching {
-                    TagCatalog.encode(
-                        listOf(a, a.copy(id = java.util.UUID.randomUUID().toString()))
-                    )
-                }
+                TagCatalog.encode(listOf(a, a.copy(id = java.util.UUID.randomUUID().toString())))
+            }
                 .isFailure
         )
     }
@@ -53,7 +51,7 @@ class TagStorageTest {
     fun backupIncludesCatalogAndOlderFormatsDefaultToEmpty() {
         val tags = TagCatalog.encode(listOf(ManagedTag(categoryId = 1, name = "午餐")))
         val raw = CompleteBackup.encode(categories, emptyList(), PersonalBackup(managedTags = tags))
-        assertEquals(11, JSONObject(raw).getInt("formatVersion"))
+        assertEquals(13, JSONObject(raw).getInt("formatVersion"))
         assertEquals(
             TagCatalog.decode(tags),
             TagCatalog.decode(CompleteBackup.decode(raw).personal!!.managedTags),

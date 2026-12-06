@@ -23,7 +23,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 
-/** User-selected existing WebDAV collection. No redirects or cleartext. */
+/** User-selected existing WebDAV collection. HTTP or HTTPS; redirects are never followed. */
 data class WebDavConfig(val address: String, val username: String, val password: String) {
     fun collection(): URL {
         val uri =
@@ -33,7 +33,7 @@ data class WebDavConfig(val address: String, val username: String, val password:
                 error("服务器地址无效")
             }
         require(
-            uri.scheme == "https" &&
+            uri.scheme in setOf("http", "https") &&
                 !uri.host.isNullOrBlank() &&
                 uri.rawUserInfo == null &&
                 uri.rawQuery == null &&
@@ -42,7 +42,7 @@ data class WebDavConfig(val address: String, val username: String, val password:
                 uri.port != 0 &&
                 address.length <= 2048
         ) {
-            "请填写不含账号、查询参数的 HTTPS 文件夹地址"
+            "请填写不含账号、查询参数的 HTTP 或 HTTPS 服务器地址"
         }
         require(
             username.isNotBlank() &&
@@ -116,7 +116,7 @@ class WebDavClient(
                 412 -> "远端备份已变化，请重新操作"
                 413,
                 507 -> "服务器空间不足或文件过大"
-                in 300..399 -> "服务器发生重定向，请填写最终 HTTPS 地址"
+                in 300..399 -> "服务器发生重定向，请填写最终服务器地址"
                 else -> "WebDAV 请求失败（HTTP $code）"
             }
         )

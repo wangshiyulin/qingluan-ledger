@@ -4,7 +4,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -24,7 +24,7 @@ fun CurrencyButton(code: String, change: (String) -> Unit) {
         contentPadding = PaddingValues(4.dp),
     ) {
         Text(currencyLabel(code), style = MaterialTheme.typography.labelLarge)
-        Icon(Icons.Outlined.ArrowDropDown, null, Modifier.size(16.dp))
+        Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(16.dp))
     }
     if (open)
         CurrencyPicker(code, { open = false }) {
@@ -78,13 +78,13 @@ fun CurrencyPicker(code: String, dismiss: () -> Unit, choose: (String) -> Unit) 
                                             Modifier.clearAndSetSemantics {},
                                             style = MaterialTheme.typography.titleLarge,
                                         )
-                                    else Icon(Icons.Outlined.Public, null, Modifier.size(24.dp))
+                                    else Icon(Icons.Rounded.Public, null, Modifier.size(24.dp))
                                 }
                             },
                             headlineContent = { Text(c.code) },
                             supportingContent = { Text(c.name) },
                             trailingContent = {
-                                if (code == c.code) Icon(Icons.Outlined.Check, null)
+                                if (code == c.code) Icon(Icons.Rounded.Check, null)
                             },
                             colors =
                                 ListItemDefaults.colors(

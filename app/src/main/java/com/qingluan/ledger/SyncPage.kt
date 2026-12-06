@@ -9,7 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -140,7 +140,7 @@ fun WebDavSyncPage(vm: LedgerViewModel, back: () -> Unit) {
                 PageBackButton(onClick = { if (!busy) back() else vm.message.value = "操作进行中，请稍候" })
                 Text("WebDAV", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 IconButton(enabled = !busy, onClick = { help = true }) {
-                    Icon(Icons.AutoMirrored.Outlined.HelpOutline, "同步说明")
+                    Icon(Icons.AutoMirrored.Rounded.HelpOutline, "同步说明")
                 }
             }
             Column(
@@ -155,7 +155,7 @@ fun WebDavSyncPage(vm: LedgerViewModel, back: () -> Unit) {
                         { address = it },
                         Modifier.fillMaxWidth().testTag("webdav-address"),
                         enabled = !busy,
-                        label = { Text("HTTPS 文件夹地址") },
+                        label = { Text("服务器地址") },
                         placeholder = { Text("https://dav.example.com/ledger/") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -181,60 +181,39 @@ fun WebDavSyncPage(vm: LedgerViewModel, back: () -> Unit) {
                                 keyboardType = androidx.compose.ui.text.input.KeyboardType.Password
                             ),
                     )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        TextButton(
-                            enabled = !busy,
-                            onClick = {
-                                run("保存连接") {
-                                    store.save(config())
-                                    status = "连接已加密保存在本机"
-                                }
-                            },
-                        ) {
-                            Text("保存连接")
-                        }
-                        TextButton(
-                            enabled = !busy,
-                            onClick = {
-                                run("测试连接") {
-                                    val remote = WebDavClient(config()).test()
-                                    status = if (remote.exists) "连接成功 · 远端已有备份" else "连接成功 · 远端暂无备份"
-                                }
-                            },
-                        ) {
-                            Text("测试连接")
-                        }
-                        TextButton(enabled = !busy, onClick = { clear = true }) { Text("清除") }
-                    }
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Button(
-                            enabled = !busy,
-                            modifier = Modifier.weight(1f),
-                            onClick = { requestTransfer("upload") },
-                        ) {
-                            Text("上传备份")
-                        }
-                        OutlinedButton(
-                            enabled = !busy,
-                            modifier = Modifier.weight(1f),
-                            onClick = {
-                                run("读取备份历史") {
-                                    val target = config()
-                                    store.save(target)
-                                    historyConfig = target
-                                    history = emptyList()
-                                    historyOpen = true
-                                    history = WebDavClient(target).history()
-                                    status = if (history.isEmpty()) "暂无远端备份" else ""
-                                }
-                            },
-                        ) {
-                            Text("下载恢复")
-                        }
-                    }
+                    SyncConnectionActions(
+                        busy = busy,
+                        save = {
+                            run("保存连接") {
+                                store.save(config())
+                                status = "连接已加密保存在本机"
+                            }
+                        },
+                        test = {
+                            run("测试连接") {
+                                val remote = WebDavClient(config()).test()
+                                status = if (remote.exists) "连接成功 · 远端已有备份" else "连接成功 · 远端暂无备份"
+                            }
+                        },
+                        clear = { clear = true },
+                    )
+                    HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                    Text("加密备份", style = MaterialTheme.typography.titleSmall)
+                    SyncTransferActions(
+                        busy = busy,
+                        upload = { requestTransfer("upload") },
+                        restore = {
+                            run("读取备份历史") {
+                                val target = config()
+                                store.save(target)
+                                historyConfig = target
+                                history = emptyList()
+                                historyOpen = true
+                                history = WebDavClient(target).history()
+                                status = if (history.isEmpty()) "暂无远端备份" else ""
+                            }
+                        },
+                    )
                     TextButton(enabled = !busy, onClick = { retentionPicker = true }) {
                         Text("历史保留：${if (retention == 0) "不限" else "最近 $retention 份"}")
                     }
@@ -539,7 +518,7 @@ private fun SyncHelpPage(back: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SyncCard("连接与使用") {
-                Text("填写已存在的 HTTPS 文件夹地址、用户名与密码。可直接点击上传备份或下载恢复，连接配置会自动加密保存在本机；也可单独保存或测试连接。")
+                Text("填写已存在的服务器地址、用户名与密码。可直接点击上传备份或下载恢复，连接配置会自动加密保存在本机；也可单独保存或测试连接。")
             }
             SyncCard("备份密码") {
                 Text("操作时输入独立备份密码（8–128 位），不保存在设备上。下载需要上传时使用的同一密码，忘记后无法解密。账号和服务器密码不会进入导出文件或日志。")
@@ -551,7 +530,7 @@ private fun SyncHelpPage(back: () -> Unit) {
             }
             SyncCard("远端文件与冲突") {
                 Text(
-                    "每次上传创建带 UTC 时间和随机编号的 .qlb 文件，最大16MiB。历史列表需要服务器支持 PROPFIND；不支持时可使用旧版备份恢复。选中历史备份恢复、删除均使用 ETag 校验，缺少有效 ETag 时无法操作；旧版 ledger-backup.qlb 始终保留。历史保留可设为不限、5、10、20 份，清理仅在上传成功后执行。仅支持有效证书的 HTTPS，不跟随重定向。"
+                    "每次上传创建带 UTC 时间和随机编号的 .qlb 文件，最大16MiB。历史列表需要服务器支持 PROPFIND；不支持时可使用旧版备份恢复。选中历史备份恢复、删除均使用 ETag 校验，缺少有效 ETag 时无法操作；旧版 ledger-backup.qlb 始终保留。历史保留可设为不限、5、10、20 份，清理仅在上传成功后执行。支持 HTTP 和 HTTPS；HTTPS 校验证书，不跟随重定向。"
                 )
             }
             SyncCard("同步方式") { Text("仅在你主动操作时上传或下载，不进行定时或后台同步。") }

@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -39,7 +39,7 @@ fun StoragePage(vm: LedgerViewModel, back: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         FeatureHeader("存储空间管理", back) {
             IconButton(enabled = !busy, onClick = { run() }) {
-                Icon(Icons.Outlined.Refresh, "刷新占用")
+                Icon(Icons.Rounded.Refresh, "刷新占用")
             }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())

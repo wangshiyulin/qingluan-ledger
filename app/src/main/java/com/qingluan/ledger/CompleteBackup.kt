@@ -82,7 +82,7 @@ object CompleteBackup {
                 )
         val raw =
             JSONObject(Backup.encode(categories, entries))
-                .put("formatVersion", 11)
+                .put("formatVersion", 13)
                 .put(
                     "trash",
                     org.json.JSONArray().apply { trash.forEach { put(ArchiveJson.trash(it)) } },
@@ -112,15 +112,18 @@ object CompleteBackup {
         val version = j.get("formatVersion")
         require(
             version is Number &&
-                java.math.BigDecimal(version.toString()).longValueExact() in 1L..11L
+                java.math.BigDecimal(version.toString()).longValueExact() in 1L..13L
         ) {
             "不支持的备份版本"
         }
-        if (j.getLong("formatVersion") < 3) {
+        if (
+            j.getLong("formatVersion") < 3 ||
+                (j.getLong("formatVersion") in 3L..4L && !j.has("personal"))
+        ) {
             val (categories, entries) = Backup.decode(raw)
             return CompleteSnapshot(categories, entries, null)
         }
-        val ledger = JSONObject(j.toString()).put("formatVersion", 2)
+        val ledger = JSONObject(j.toString()).put("formatVersion", 4)
         val (categories, entries) = Backup.decode(ledger.toString())
         val p = j.getJSONObject("personal")
         val nickname = p.getString("nickname")

@@ -5,11 +5,10 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -17,8 +16,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -81,9 +78,10 @@ fun Insights(
             }
         }
     val current = remember(rows, range) { rows.filter { range.contains(it) } }
+    val statsRows = remember(current, cats) { statisticsEntries(current, cats) }
     val defaultCurrency = LocalMainCurrency.current
     val groupedRows = remember(rows, defaultCurrency) { currencyGroups(rows, defaultCurrency) }
-    val groupedCurrent = remember(current) { current.groupBy { it.currencyCode } }
+    val groupedCurrent = remember(statsRows) { statsRows.groupBy { it.currencyCode } }
     val today = LocalDate.now()
     val summaries =
         remember(groupedCurrent, range, today, type, zone) {
@@ -137,9 +135,10 @@ fun Insights(
                             feedback()
                             dateOpen = true
                         },
+                        colors = transparentButtonColors(),
                         contentPadding = PaddingValues(4.dp),
                     ) {
-                        Icon(Icons.Outlined.BarChart, null, Modifier.size(20.dp))
+                        Icon(Icons.Rounded.BarChart, null, Modifier.size(20.dp))
                         Text(
                             when (unit) {
                                 "year" -> date.year.toString()
@@ -150,7 +149,7 @@ fun Insights(
                                     )
                             }
                         )
-                        Icon(Icons.Outlined.ArrowDropDown, null)
+                        Icon(Icons.Rounded.ArrowDropDown, null)
                     }
                 }
                 TextButton(
@@ -159,13 +158,14 @@ fun Insights(
                         typeMenu = true
                     },
                     modifier = Modifier.testTag("insight-type"),
+                    colors = transparentButtonColors(),
                 ) {
                     Text(insightTypeNames.getValue(type))
-                    Icon(Icons.Outlined.ArrowDropDown, null)
+                    Icon(Icons.Rounded.ArrowDropDown, null)
                 }
                 Spacer(Modifier.weight(1f))
                 Box {
-                    IconButton(onClick = { more = true }) { Icon(Icons.Outlined.MoreHoriz, "更多") }
+                    IconButton(onClick = { more = true }) { Icon(Icons.Rounded.MoreHoriz, "更多") }
                     DropdownMenu(more, { more = false }) {
                         listOf("日历", "年度报告").forEach { label ->
                             DropdownMenuItem(
@@ -180,45 +180,17 @@ fun Insights(
                     }
                 }
             }
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            ) {
-                Row(Modifier.fillMaxWidth().padding(4.dp).selectableGroup()) {
-                    listOf("month" to "月", "year" to "年", "all" to "全部").forEach { (v, n) ->
-                        Surface(
-                            onClick = {
-                                feedback()
-                                unit = v
-                                savePref("statUnit", v)
-                            },
-                            modifier =
-                                Modifier.weight(1f).testTag("insight-period-$v").semantics {
-                                    selected = unit == v
-                                    role = androidx.compose.ui.semantics.Role.Tab
-                                },
-                            shape = RoundedCornerShape(22.dp),
-                            color =
-                                if (unit == v) MaterialTheme.colorScheme.primary
-                                else Color.Transparent,
-                        ) {
-                            Box(Modifier.height(40.dp), contentAlignment = Alignment.Center) {
-                                Text(
-                                    n,
-                                    fontWeight =
-                                        if (unit == v)
-                                            androidx.compose.ui.text.font.FontWeight.SemiBold
-                                        else androidx.compose.ui.text.font.FontWeight.Normal,
-                                    color =
-                                        if (unit == v) MaterialTheme.colorScheme.onPrimary
-                                        else MaterialTheme.colorScheme.onSurface,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            ConnectedButtonGroup(
+                options = listOf("month" to "月", "year" to "年", "all" to "全部"),
+                selected = unit,
+                onSelected = { value ->
+                    feedback()
+                    unit = value
+                    savePref("statUnit", value)
+                },
+                tagPrefix = "insight-period-",
+                role = ConnectedRole.Secondary,
+            )
         }
         groupedRows.forEach { (currency, currencyRows) ->
             val summary = summaries[currency]
@@ -240,7 +212,7 @@ fun Insights(
                             Text(
                                 "${currencyPrefix(currency)} ${displayMoney(total,currency)}",
                                 style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                         }
                         Column {
@@ -305,8 +277,8 @@ fun Insights(
                                     }
                                 ) {
                                     Icon(
-                                        if (pie) Icons.AutoMirrored.Outlined.FormatListBulleted
-                                        else Icons.Outlined.PieChart,
+                                        if (pie) Icons.AutoMirrored.Rounded.FormatListBulleted
+                                        else Icons.Rounded.PieChart,
                                         if (pie) "分类列表" else "分类占比",
                                     )
                                 }
@@ -336,7 +308,8 @@ fun Insights(
                                         ) {
                                             Surface(
                                                 shape = CircleShape,
-                                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                                color =
+                                                    MaterialTheme.colorScheme.secondaryContainer,
                                             ) {
                                                 Icon(
                                                     icon(c?.iconKey ?: "circle"),
@@ -372,7 +345,7 @@ fun Insights(
                                                 LinearProgressIndicator(
                                                     progress = { value.toFloat() / rankTotal },
                                                     modifier = Modifier.fillMaxWidth().height(3.dp),
-                                                    color = MaterialTheme.colorScheme.primary,
+                                                    color = MaterialTheme.colorScheme.onSurface,
                                                     trackColor =
                                                         MaterialTheme.colorScheme
                                                             .surfaceContainerHighest,
@@ -392,7 +365,7 @@ fun Insights(
                         "${date.year}年${date.monthValue}月 · ${currencyLabel(currency)}",
                         "insight-calendar-$currency",
                     ) {
-                        CalendarMonth(date, currencyRows, type) { day = it }
+                        CalendarMonth(date, currencyRows, type, cats = cats) { day = it }
                     }
                 }
         }
@@ -462,7 +435,7 @@ fun Insights(
             text = {
                 LazyColumn {
                     val daily = rows.filter { it.date() == d }
-                    item { Summary(daily) }
+                    item { Summary(daily, cats) }
                     items(daily) { EntryRow(it, cats, null) }
                 }
             },
@@ -715,13 +688,14 @@ fun CalendarMonth(
     date: LocalDate,
     rows: List<Entry>,
     type: String = "EXPENSE",
+    cats: List<Category> = emptyList(),
     select: (LocalDate) -> Unit,
 ) {
     val currency = LocalCurrency.current
     val start = date.withDayOfMonth(1)
     val dailyAmounts =
-        remember(rows, type) {
-            rows
+        remember(rows, type, cats) {
+            statisticsEntries(rows, cats)
                 .filter { type == "BALANCE" || it.type == type }
                 .groupBy { it.date() }
                 .mapValues { (_, list) ->

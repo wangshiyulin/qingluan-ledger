@@ -6,7 +6,7 @@ import androidx.compose.foundation.interaction.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -64,21 +64,21 @@ internal fun LiquidEntryButton(backdrop: Backdrop, onClick: () -> Unit) {
                                 )
                             },
                             onDrawSurface = {
-                                drawRect(Color.White.copy(alpha = if (dark) .10f else .28f))
+                                drawRect(colors.surfaceContainerHigh)
                             },
                         )
-                    else Modifier.background(colors.tertiary.copy(alpha = .13f), CircleShape)
+                    else Modifier.background(colors.surfaceContainerHigh, CircleShape)
                 )
                 .border(.5.dp, Color.White.copy(alpha = if (dark) .26f else .65f), CircleShape)
         )
         Icon(
-            Icons.Outlined.Add,
+            Icons.Rounded.Add,
             "记账",
             Modifier.size(30.dp).graphicsLayer {
                 scaleX = 1f + progress * .08f
                 scaleY = scaleX
             },
-            tint = colors.tertiary,
+            tint = colors.onSurface,
         )
     }
 }

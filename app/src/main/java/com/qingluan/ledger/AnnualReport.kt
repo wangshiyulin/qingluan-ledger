@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowDropDown
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,11 +48,14 @@ internal fun annualReport(
     year: Int,
     code: String,
     zone: ZoneId = ZoneId.systemDefault(),
+    categories: List<Category> = emptyList(),
 ): AnnualReportData {
     require(year in 1900..2200 && Currencies.contains(code))
     val income = LongArray(12)
     val expense = LongArray(12)
-    val categories = mutableMapOf<Long, Long>()
+    val categoryTotals = mutableMapOf<Long, Long>()
+    val included = statisticsEntries(rows, categories).toHashSet()
+    val statsEntries = mutableListOf<Entry>()
     val days = mutableSetOf<LocalDate>()
     val entries = mutableListOf<Entry>()
     for (entry in rows) {
@@ -61,23 +64,25 @@ internal fun annualReport(
         if (date.year != year) continue
         entries += entry
         days += date
+        if (entry !in included) continue
+        statsEntries += entry
         val month = date.monthValue - 1
         if (entry.type == "INCOME") income[month] = Math.addExact(income[month], entry.amount)
         else if (entry.type == "EXPENSE") {
             expense[month] = Math.addExact(expense[month], entry.amount)
-            categories[entry.categoryId] =
-                Math.addExact(categories[entry.categoryId] ?: 0, entry.amount)
+            categoryTotals[entry.categoryId] =
+                Math.addExact(categoryTotals[entry.categoryId] ?: 0, entry.amount)
         }
     }
     return AnnualReportData(
         year,
         code,
-        totals(entries),
+        totals(statsEntries),
         entries.size,
         days.size,
         (0..11).map { AnnualMonth(it + 1, income[it], expense[it]) },
-        categories.entries.sortedByDescending { it.value }.map { it.key to it.value },
-        entries.filter { it.type == "EXPENSE" }.sortedByDescending { it.amount }.take(5),
+        categoryTotals.entries.sortedByDescending { it.value }.map { it.key to it.value },
+        statsEntries.filter { it.type == "EXPENSE" }.sortedByDescending { it.amount }.take(5),
     )
 }
 
@@ -91,11 +96,11 @@ fun AnnualReportPage(rows: List<Entry>, cats: List<Category>, initialYear: Int, 
     var picker by remember { mutableStateOf(false) }
     val zone = ZoneId.systemDefault()
     val report by
-        produceState<AnnualReportData?>(null, rows, year, code, zone) {
+        produceState<AnnualReportData?>(null, rows, year, code, zone, cats) {
             value = null
             value =
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                    annualReport(rows, year, code, zone)
+                    annualReport(rows, year, code, zone, cats)
                 }
         }
     val context = LocalContext.current
@@ -118,7 +123,7 @@ fun AnnualReportPage(rows: List<Entry>, cats: List<Category>, initialYear: Int, 
                     shareOptions = true
                 },
             ) {
-                Icon(Icons.Outlined.Share, if (sharing) "正在生成分享图片" else "分享年度报告")
+                Icon(Icons.Rounded.Share, if (sharing) "正在生成分享图片" else "分享年度报告")
             }
         }
         Row(
@@ -126,18 +131,18 @@ fun AnnualReportPage(rows: List<Entry>, cats: List<Category>, initialYear: Int, 
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(enabled = year > 1900, onClick = { year-- }) {
-                Icon(Icons.Outlined.ChevronLeft, "上一年")
+                Icon(Icons.Rounded.ChevronLeft, "上一年")
             }
             TextButton(onClick = { years = true }, modifier = Modifier.weight(1f)) {
                 Text("${year}年")
-                Icon(Icons.Outlined.ArrowDropDown, null)
+                Icon(Icons.Rounded.ArrowDropDown, null)
             }
             IconButton(enabled = year < 2200, onClick = { year++ }) {
-                Icon(Icons.Outlined.ChevronRight, "下一年")
+                Icon(Icons.Rounded.ChevronRight, "下一年")
             }
             TextButton(onClick = { picker = true }) {
                 Text(currencyLabel(code))
-                Icon(Icons.Outlined.ArrowDropDown, null)
+                Icon(Icons.Rounded.ArrowDropDown, null)
             }
         }
         val data = report?.takeIf { it.year == year && it.currency == code }
@@ -412,7 +417,8 @@ private fun ReportMetric(label: String, value: String, modifier: Modifier) {
     Surface(
         modifier,
         shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
     ) {
         Column(
             Modifier.padding(horizontal = 10.dp, vertical = 14.dp),
@@ -422,7 +428,7 @@ private fun ReportMetric(label: String, value: String, modifier: Modifier) {
             Text(
                 label,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
             )
         }
     }

@@ -3,7 +3,7 @@ package com.qingluan.ledger
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -22,14 +22,14 @@ fun PeriodPicker(date: LocalDate, mode: String, dismiss: () -> Unit, choose: (Lo
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!years)
                     IconButton(enabled = year > 1900, onClick = { year-- }) {
-                        Icon(Icons.Outlined.ChevronLeft, "上一年")
+                        Icon(Icons.Rounded.ChevronLeft, "上一年")
                     }
                 TextButton(onClick = { years = true }, modifier = Modifier.weight(1f)) {
                     Text(if (years) "年份" else "${year}年")
                 }
                 if (!years)
                     IconButton(enabled = year < 2200, onClick = { year++ }) {
-                        Icon(Icons.Outlined.ChevronRight, "下一年")
+                        Icon(Icons.Rounded.ChevronRight, "下一年")
                     }
             }
         },
@@ -92,6 +92,6 @@ internal fun periodChipColors() =
     FilterChipDefaults.filterChipColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         labelColor = MaterialTheme.colorScheme.onSurface,
-        selectedContainerColor = MaterialTheme.colorScheme.primary,
-        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+        selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+        selectedLabelColor = MaterialTheme.colorScheme.onSurface,
     )

@@ -54,7 +54,6 @@ class Release115UiTest {
                                 LocalDate.now(),
                                 cats,
                                 false,
-                                onCancel = {},
                                 onManage = {},
                                 save = {},
                             )
@@ -92,7 +91,19 @@ class Release115UiTest {
         compose.onNodeWithTag("liquid-entry-button").performClick()
         compose.waitUntil(10000) { compose.onNodeWithTag("entry-category-grid").isDisplayed() }
         compose.onNodeWithTag("entry-category-grid").assertIsDisplayed()
-        compose.onNodeWithText("取消").performClick()
+        compose.onNodeWithText("取消").assertDoesNotExist()
+        compose.onNode(hasText("餐饮") and hasAnyAncestor(hasTestTag("entry-panel"))).performClick()
+        val note = compose.onNodeWithTag("entry-note")
+        note.performTextReplacement("测试备注")
+        note.assertTextContains("测试备注")
+        assertTrue(
+            note.fetchSemanticsNode().boundsInRoot.height <=
+                56f * compose.activity.resources.displayMetrics.density
+        )
+        note.performImeAction()
+        compose.onNode(isDialog()).performTouchInput {
+            click(androidx.compose.ui.geometry.Offset(width / 2f, 1f))
+        }
         compose.onNodeWithText("洞察").performClick()
         compose.onNodeWithTag("insight-period-year").performClick().assertIsSelected()
         compose.onNodeWithTag("insight-period-all").performClick().assertIsSelected()

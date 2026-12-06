@@ -71,7 +71,8 @@ class RestoreMergeTest {
                 remoteCats,
                 PersonalBackup(
                     budgets = BudgetRules.encode(listOf(BudgetRule("CNY", 9, 10000, "2026-11"))),
-                    managedTags = TagCatalog.encode(listOf(ManagedTag(categoryId = 9, name = "午餐"))),
+                    managedTags =
+                        TagCatalog.encode(listOf(ManagedTag(categoryId = 9, name = "午餐"))),
                 ),
             )
         val result = mergeSnapshots(local, remote).snapshot
@@ -191,5 +192,34 @@ class RestoreMergeTest {
         val b = snapshot(personal = PersonalBackup(avatar = byteArrayOf(1, 2)))
         assertTrue(sameSnapshot(a, b))
         assertFalse(sameSnapshot(a, b.copy(entries = listOf(bill))))
+    }
+
+    @Test
+    fun categoryStatisticsConflictIsPreviewedAndSelectedWithoutReplacingOtherFields() {
+        val local = snapshot()
+        val incomingCats =
+            listOf(
+                cats[0].copy(id = 9, iconKey = "bag", sortOrder = 99, excludeStats = true),
+                cats[1].copy(id = 10),
+                Category(11, "还款", "EXPENSE", excludeStats = true),
+            )
+        val remote = snapshot(categories = incomingCats)
+        val preview = mergeSnapshots(local, remote)
+        val conflict = preview.conflicts.single()
+        assertTrue(conflict.backup.contains("不计入"))
+        assertFalse(preview.snapshot.categories.single { it.id == 1L }.excludeStats)
+        assertTrue(preview.snapshot.categories.single { it.name == "还款" }.excludeStats)
+        val selected = mergeSnapshots(local, remote, setOf(conflict.key)).snapshot
+        assertEquals(cats[0].copy(excludeStats = true), selected.categories.single { it.id == 1L })
+        assertTrue(mergeSnapshots(selected, remote).conflicts.isEmpty())
+        val reverse = mergeSnapshots(selected, local)
+        assertEquals(1, reverse.conflicts.size)
+        assertFalse(
+            mergeSnapshots(selected, local, setOf(reverse.conflicts.single().key))
+                .snapshot
+                .categories
+                .single { it.id == 1L }
+                .excludeStats
+        )
     }
 }

@@ -1,11 +1,11 @@
 package com.qingluan.ledger
 
 import android.content.Intent
-import androidx.datastore.preferences.core.edit
 import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.datastore.preferences.core.edit
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import org.junit.*
@@ -28,6 +28,7 @@ class FeatureUiTest {
                     >()
                 runBlocking {
                     val repo = Repository(context)
+                    repo.dao.clearInstallments()
                     repo.dao.clearRecurring()
                     repo.dao.clearTrash()
                     repo.dao.clear()
@@ -53,13 +54,23 @@ class FeatureUiTest {
             compose.onAllNodesWithText("青鸾记账").fetchSemanticsNodes()
             vm.categories.value.isNotEmpty()
         }
+        runBlocking {
+            vm.repository.dao.clearInstallments()
+            vm.repository.dao.clearRecurring()
+            vm.repository.dao.clearTrash()
+            vm.repository.dao.clear()
+        }
+        compose.waitUntil(8000) {
+            compose.onAllNodes(isRoot()).fetchSemanticsNodes()
+            vm.entries.value.isEmpty()
+        }
         return vm
     }
 
     private fun click(label: String) {
         compose
             .onNode(hasClickAction() and (hasText(label) or hasAnyDescendant(hasText(label))))
-            .performScrollTo()
+            .scrollIfNeeded()
             .performSemanticsAction(SemanticsActions.OnClick) { it() }
     }
 
@@ -93,9 +104,12 @@ class FeatureUiTest {
             vm.entries.value.none { it.id == id }
         }
         compose.onNodeWithText("我的").performClick()
-        click("本地数据")
+        click("数据管理")
         click("回收站")
-        compose.onNodeWithText("恢复").performClick()
+        until {
+            compose.onAllNodesWithContentDescription("恢复账单").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("恢复账单").performClick()
         until { vm.entries.value.any { it.note == "回收测试" } }
         compose.onNodeWithText("回收站为空").assertExists()
         back()
@@ -105,6 +119,7 @@ class FeatureUiTest {
                 RecurringBill(name = "周期测试", amount = 500, categoryId = category.id, note = "周期已入账")
             )
         }
+        click("账单管理")
         click("周期账单")
         compose.waitUntil(5000) {
             compose.onAllNodesWithText("周期测试").fetchSemanticsNodes().isNotEmpty()
@@ -128,7 +143,9 @@ class FeatureUiTest {
         }
         compose.onNode(hasText("收入") and isSelected()).assertExists()
         compose.onNodeWithText("工资").assertExists()
-        compose.onNodeWithText("取消").performClick()
+        compose.onNode(isDialog()).performTouchInput {
+            click(androidx.compose.ui.geometry.Offset(width / 2f, 1f))
+        }
     }
 
     @Test
@@ -151,7 +168,7 @@ class FeatureUiTest {
                 }
             }
         }
-        compose.onNode(hasText("仅导入有效行", substring = true)).performScrollTo().assertExists()
+        compose.onNode(hasText("仅导入有效行", substring = true)).scrollIfNeeded().assertExists()
     }
 
     @Test
@@ -232,12 +249,17 @@ class FeatureUiTest {
                     Intent(compose.activity.intent).setAction(DesktopEntry.incomeAction),
                 )
         }
-        compose.onNodeWithText("工资").performScrollTo().performClick()
-        compose.onNodeWithText("7").performScrollTo().performClick()
+        compose.onNodeWithText("工资").scrollIfNeeded().performClick()
+        compose.onNodeWithText("7").scrollIfNeeded().performClick()
         compose.onNodeWithTag("entry-amount").assertTextEquals("7")
-        compose.onNodeWithTag("entry-date").performScrollTo().performClick()
+        compose.onNodeWithTag("entry-date").scrollIfNeeded().performClick()
         compose.onAllNodesWithText("取消").onLast().performClick()
-        compose.onNodeWithText("完成").performScrollTo().performClick()
+        compose.onNodeWithText("完成").scrollIfNeeded().performClick()
         until { vm.entries.value.any { it.type == "INCOME" && it.amount == 700L } }
     }
+}
+
+private fun SemanticsNodeInteraction.scrollIfNeeded(): SemanticsNodeInteraction {
+    if (!isDisplayed()) performScrollTo()
+    return this
 }

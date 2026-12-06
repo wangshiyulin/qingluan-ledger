@@ -32,10 +32,10 @@ fun AnimatedContentTransitionScope<NavBackStackEntry>.pageEnter(
         )
             -1
         else 1
-    return if (tab)
-        slideInHorizontally(tween(UiMotion.ShortMillis, easing = FastOutSlowInEasing)) { it / 12 * direction } +
-            fadeIn(tween(140))
-    else slideInHorizontally(tween(UiMotion.ShortMillis, easing = FastOutSlowInEasing)) { if (pop) -it / 4 else it }
+    val offset = if (tab) 20 else 8
+    return slideInHorizontally(tween(UiMotion.PageMillis, easing = FastOutSlowInEasing)) {
+        it / offset * if (tab) direction else if (pop) -1 else 1
+    } + fadeIn(tween(180))
 }
 
 fun AnimatedContentTransitionScope<NavBackStackEntry>.pageExit(
@@ -53,10 +53,10 @@ fun AnimatedContentTransitionScope<NavBackStackEntry>.pageExit(
         )
             -1
         else 1
-    return if (tab)
-        slideOutHorizontally(tween(UiMotion.ShortMillis, easing = FastOutSlowInEasing)) { -it / 12 * direction } +
-            fadeOut(tween(120))
-    else slideOutHorizontally(tween(UiMotion.ShortMillis, easing = FastOutSlowInEasing)) { if (pop) it else -it / 4 }
+    val offset = if (tab) 24 else 12
+    return slideOutHorizontally(tween(180, easing = FastOutSlowInEasing)) {
+        it / offset * if (tab) -direction else if (pop) 1 else -1
+    } + fadeOut(tween(120))
 }
 
 /** Keep outgoing panes opaque and inert while new pages can already receive input. */
@@ -66,17 +66,22 @@ fun RouteSurface(active: Boolean, content: @Composable () -> Unit) {
         Box(
             Modifier.fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .then(if (!active) Modifier.clearAndSetSemantics {} else Modifier)
-                .pointerInput(active) {
-                    if (!active)
-                        awaitPointerEventScope {
-                            while (true) awaitPointerEvent(PointerEventPass.Initial)
-                                .changes
-                                .forEach { it.consume() }
-                        }
-                }
+                .activePane(active)
         ) {
             content()
         }
     }
 }
+
+/** Removed panes neither remain accessible nor receive taps during overlapping transitions. */
+internal fun Modifier.activePane(active: Boolean): Modifier =
+    if (active) this
+    else
+        clearAndSetSemantics {}
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach {
+                        it.consume()
+                    }
+                }
+            }

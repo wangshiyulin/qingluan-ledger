@@ -10,8 +10,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -104,11 +104,11 @@ suspend fun commitAvatar(context: Context, image: Bitmap) =
     }
 
 @Composable
-fun ProfileHeader(vm: LedgerViewModel, rows: List<Entry>) {
+fun ProfileHeader(vm: LedgerViewModel, rows: List<Entry>, cats: List<Category> = emptyList()) {
     val context = LocalContext.current
     val profile by vm.profile.collectAsState()
     val hideAmounts = LocalExperience.current.hideAmounts
-    val stats = remember(rows) { profileStats(rows) }
+    val stats = remember(rows, cats) { profileStats(rows, cats) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var nickname by rememberSaveable(profile.nickname) { mutableStateOf(profile.nickname) }
     val feedback = rememberAppFeedback()
@@ -169,14 +169,16 @@ fun ProfileHeader(vm: LedgerViewModel, rows: List<Entry>) {
                 border = BorderStroke(2.dp, MaterialTheme.colorScheme.background),
             ) {
                 Icon(
-                    androidx.compose.material.icons.Icons.Outlined.Edit,
+                    androidx.compose.material.icons.Icons.Rounded.Edit,
                     null,
                     Modifier.padding(4.dp),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
             }
         }
-        TextButton(onClick = { editing = true }) { Text(profile.nickname.ifBlank { "青鸾记账" }) }
+        TextButton(onClick = { editing = true }) {
+            Text(profile.nickname.ifBlank { "青鸾记账" }, color = MaterialTheme.colorScheme.onSurface)
+        }
         Row(
             Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -224,7 +226,7 @@ fun ProfileHeader(vm: LedgerViewModel, rows: List<Entry>) {
                             editing = false
                         }
                     ) {
-                        Icon(androidx.compose.material.icons.Icons.Outlined.RestartAlt, "重置个人资料")
+                        Icon(androidx.compose.material.icons.Icons.Rounded.RestartAlt, "重置个人资料")
                     }
                 }
             },

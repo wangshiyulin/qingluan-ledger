@@ -156,13 +156,31 @@ interface LedgerDao {
             RecurringBill::class,
             InstallmentPlan::class,
         ],
-    version = 6,
+    version = 8,
     exportSchema = true,
 )
 abstract class LedgerDb : RoomDatabase() {
     abstract fun dao(): LedgerDao
 
     companion object {
+        val MIGRATION_7_8 =
+            object : Migration(7, 8) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "ALTER TABLE categories ADD COLUMN colorKey TEXT NOT NULL DEFAULT 'auto'"
+                    )
+                }
+            }
+
+        val MIGRATION_6_7 =
+            object : Migration(6, 7) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "ALTER TABLE categories ADD COLUMN excludeStats INTEGER NOT NULL DEFAULT 0"
+                    )
+                }
+            }
+
         val MIGRATION_5_6 =
             object : Migration(5, 6) {
                 override fun migrate(db: SupportSQLiteDatabase) {
@@ -170,7 +188,9 @@ abstract class LedgerDb : RoomDatabase() {
                         ->
                         db.execSQL("ALTER TABLE $table ADD COLUMN syncId TEXT NOT NULL DEFAULT ''")
                     }
-                    db.execSQL("CREATE INDEX IF NOT EXISTS index_transactions_syncId ON transactions(syncId)")
+                    db.execSQL(
+                        "CREATE INDEX IF NOT EXISTS index_transactions_syncId ON transactions(syncId)"
+                    )
                 }
             }
 
@@ -231,126 +251,125 @@ class Repository(context: Context, databaseName: String = "qingluan.db") {
                 LedgerDb.MIGRATION_3_4,
                 LedgerDb.MIGRATION_4_5,
                 LedgerDb.MIGRATION_5_6,
+                LedgerDb.MIGRATION_6_7,
+                LedgerDb.MIGRATION_7_8,
             )
             .build()
     val dao = db.dao()
 
-    suspend fun seed() =
-        db.withTransaction {
-            if (dao.allCategories().isEmpty()) {
-                listOf("餐饮", "购物", "交通", "居住", "日用", "医疗", "娱乐", "旅行", "教育", "人情", "其他")
-                    .forEachIndexed { i, n ->
-                        dao.add(
-                            Category(
-                                name = n,
-                                type = "EXPENSE",
-                                sortOrder = i,
-                                isDefault = true,
-                                iconKey = icons[i % icons.size],
-                            )
-                        )
-                    }
-                val incomeIcons = listOf("salary", "gift", "stock", "work", "refund", "money")
-                listOf("工资", "奖金", "理财", "兼职", "退款", "其他").forEachIndexed { i, n ->
+    suspend fun seed() = db.withTransaction {
+        if (dao.allCategories().isEmpty()) {
+            listOf("餐饮", "购物", "交通", "居住", "日用", "医疗", "娱乐", "旅行", "教育", "人情", "其他")
+                .forEachIndexed { i, n ->
                     dao.add(
                         Category(
                             name = n,
-                            type = "INCOME",
+                            type = "EXPENSE",
                             sortOrder = i,
                             isDefault = true,
-                            iconKey = incomeIcons[i],
+                            iconKey = icons[i % icons.size],
                         )
                     )
                 }
-            }
-        }
-
-    suspend fun save(e: Entry) =
-        db.withTransaction {
-            validateBillExtras(e.tags, e.receipt)
-            require(e.amount > 0)
-            require(Currencies.contains(e.currencyCode)) { "不支持的币种" }
-            require(dao.allCategories().any { it.id == e.categoryId && it.type == e.type })
-            require(e.id == 0L || dao.entryExists(e.id)) { "账单已不存在" }
-            for (type in listOf("INCOME", "EXPENSE")) {
-                Math.addExact(
-                    dao.amountTotal(e.currencyCode, type, e.id),
-                    if (e.type == type) e.amount else 0L,
+            val incomeIcons = listOf("salary", "gift", "stock", "work", "refund", "money")
+            listOf("工资", "奖金", "理财", "兼职", "退款", "其他").forEachIndexed { i, n ->
+                dao.add(
+                    Category(
+                        name = n,
+                        type = "INCOME",
+                        sortOrder = i,
+                        isDefault = true,
+                        iconKey = incomeIcons[i],
+                    )
                 )
             }
-            if (e.id == 0L) {
-                require(e.syncId.isEmpty() || !dao.hasSyncEntry(e.syncId)) { "这笔账单已存在" }
-                dao.insert(e)
-            } else {
-                val previous = dao.entry(e.id) ?: error("账单已不存在")
-                dao.update(e.copy(syncId = entrySyncId(previous), createdAt = previous.createdAt))
-            }
         }
+    }
 
-    suspend fun category(c: Category) =
-        db.withTransaction {
-            require(c.name.trim().isNotEmpty()) { "分类名称不能为空" }
-            require(c.type in listOf("INCOME", "EXPENSE") && c.iconKey in icons) { "分类类型或图标无效" }
-            if (c.id != 0L) {
-                val existing = dao.allCategories().find { it.id == c.id }
-                require(existing != null && existing.type == c.type) { "不能改变已有分类的收支类型" }
-            }
-            require(
-                dao.allCategories().none {
-                    it.id != c.id && it.type == c.type && it.name == c.name.trim()
-                }
+    suspend fun save(e: Entry) = db.withTransaction {
+        validateBillExtras(e.tags, e.receipt)
+        require(e.amount > 0)
+        require(Currencies.contains(e.currencyCode)) { "不支持的币种" }
+        require(dao.allCategories().any { it.id == e.categoryId && it.type == e.type })
+        require(e.id == 0L || dao.entryExists(e.id)) { "账单已不存在" }
+        for (type in listOf("INCOME", "EXPENSE")) {
+            Math.addExact(
+                dao.amountTotal(e.currencyCode, type, e.id),
+                if (e.type == type) e.amount else 0L,
             )
-            if (c.id == 0L) dao.add(c.copy(name = c.name.trim()))
-            else dao.updateCategory(c.copy(name = c.name.trim()))
         }
+        if (e.id == 0L) {
+            require(e.syncId.isEmpty() || !dao.hasSyncEntry(e.syncId)) { "这笔账单已存在" }
+            dao.insert(e)
+        } else {
+            val previous = dao.entry(e.id) ?: error("账单已不存在")
+            dao.update(e.copy(syncId = entrySyncId(previous), createdAt = previous.createdAt))
+        }
+    }
 
-    suspend fun remove(c: Category, target: Long?) =
-        db.withTransaction {
-            val same = dao.allCategories().filter { it.type == c.type && it.id != c.id }
-            require(same.isNotEmpty()) { "每种类型至少保留一个分类" }
-            if (
-                dao.references(c.id) > 0 ||
-                    dao.recurringReferences(c.id) > 0 ||
-                    dao.installmentReferences(c.id) > 0
-            ) {
-                require(same.any { it.id == target }) { "请先选择历史账单迁移分类" }
-                dao.migrate(c.id, target!!, System.currentTimeMillis())
-                dao.migrateRecurring(c.id, target)
-                dao.migrateInstallments(c.id, target)
+    suspend fun category(c: Category) = db.withTransaction {
+        require(c.name.trim().isNotEmpty()) { "分类名称不能为空" }
+        require(c.type in listOf("INCOME", "EXPENSE") && c.iconKey in icons) { "分类类型或图标无效" }
+        require(c.colorKey in CategoryColorKeys.labels) { "分类颜色无效" }
+        require(!c.excludeStats || c.type == "EXPENSE") { "只有支出分类可以不计入统计" }
+        if (c.id != 0L) {
+            val existing = dao.allCategories().find { it.id == c.id }
+            require(existing != null && existing.type == c.type) { "不能改变已有分类的收支类型" }
+        }
+        require(
+            dao.allCategories().none {
+                it.id != c.id && it.type == c.type && it.name == c.name.trim()
             }
-            dao.deleteCategory(c.id)
-        }
+        )
+        if (c.id == 0L) dao.add(c.copy(name = c.name.trim()))
+        else dao.updateCategory(c.copy(name = c.name.trim()))
+    }
 
-    suspend fun migrateCategory(sourceId: Long, targetId: Long): Int =
-        db.withTransaction {
-            require(sourceId != targetId) { "来源与目标分类不能相同" }
-            val categories = dao.allCategories().associateBy { it.id }
-            val source = categories[sourceId] ?: error("来源分类已不存在")
-            val target = categories[targetId] ?: error("目标分类已不存在")
-            require(source.type == target.type) { "只能迁移到相同收支类型的分类" }
-            val count = dao.references(sourceId)
-            dao.migrate(sourceId, targetId, System.currentTimeMillis())
-            count
+    suspend fun remove(c: Category, target: Long?) = db.withTransaction {
+        val same = dao.allCategories().filter { it.type == c.type && it.id != c.id }
+        require(same.isNotEmpty()) { "每种类型至少保留一个分类" }
+        if (
+            dao.references(c.id) > 0 ||
+                dao.recurringReferences(c.id) > 0 ||
+                dao.installmentReferences(c.id) > 0
+        ) {
+            require(same.any { it.id == target }) { "请先选择历史账单迁移分类" }
+            dao.migrate(c.id, target!!, System.currentTimeMillis())
+            dao.migrateRecurring(c.id, target)
+            dao.migrateInstallments(c.id, target)
         }
+        dao.deleteCategory(c.id)
+    }
 
-    suspend fun reorderCategories(type: String, ids: List<Long>) =
-        db.withTransaction {
-            val current = dao.allCategories().filter { it.type == type }
-            require(
-                ids.size == current.size &&
-                    ids.toSet().size == ids.size &&
-                    ids.toSet() == current.map { it.id }.toSet()
-            ) {
-                "分类顺序已变化"
-            }
-            val lookup = current.associateBy { it.id }
-            ids.forEachIndexed { order, id ->
-                dao.updateCategory(lookup.getValue(id).copy(sortOrder = order))
-            }
+    suspend fun migrateCategory(sourceId: Long, targetId: Long): Int = db.withTransaction {
+        require(sourceId != targetId) { "来源与目标分类不能相同" }
+        val categories = dao.allCategories().associateBy { it.id }
+        val source = categories[sourceId] ?: error("来源分类已不存在")
+        val target = categories[targetId] ?: error("目标分类已不存在")
+        require(source.type == target.type) { "只能迁移到相同收支类型的分类" }
+        val count = dao.references(sourceId)
+        dao.migrate(sourceId, targetId, System.currentTimeMillis())
+        count
+    }
+
+    suspend fun reorderCategories(type: String, ids: List<Long>) = db.withTransaction {
+        val current = dao.allCategories().filter { it.type == type }
+        require(
+            ids.size == current.size &&
+                ids.toSet().size == ids.size &&
+                ids.toSet() == current.map { it.id }.toSet()
+        ) {
+            "分类顺序已变化"
         }
+        val lookup = current.associateBy { it.id }
+        ids.forEachIndexed { order, id ->
+            dao.updateCategory(lookup.getValue(id).copy(sortOrder = order))
+        }
+    }
 
-    suspend fun backup(): String =
-        db.withTransaction { Backup.encode(dao.allCategories(), dao.allEntries()) }
+    suspend fun backup(): String = db.withTransaction {
+        Backup.encode(dao.allCategories(), dao.allEntries())
+    }
 
     suspend fun restore(raw: String) {
         val (cs, es) = withContext(Dispatchers.Default) { Backup.decode(raw) }
@@ -391,7 +410,7 @@ object Backup {
 
     fun encode(cs: List<Category>, es: List<Entry>): String =
         JSONObject()
-            .put("formatVersion", 2)
+            .put("formatVersion", 4)
             .put("currency", "MULTI")
             .put(
                 "categories",
@@ -405,6 +424,8 @@ object Backup {
                                 .put("iconKey", it.iconKey)
                                 .put("sortOrder", it.sortOrder)
                                 .put("isDefault", it.isDefault)
+                                .put("excludeStats", it.excludeStats)
+                                .put("colorKey", it.colorKey)
                         )
                     }
                 },
@@ -438,7 +459,7 @@ object Backup {
         val version = number(j, "formatVersion")
         require(
             (version == 1L && j.getString("currency") == "CNY") ||
-                (version == 2L && j.getString("currency") == "MULTI")
+                (version in 2L..4L && j.getString("currency") == "MULTI")
         ) {
             "不支持的备份版本或币种"
         }
@@ -455,6 +476,16 @@ object Backup {
                     c.getString("iconKey"),
                     Math.toIntExact(number(c, "sortOrder")),
                     c.getBoolean("isDefault"),
+                    if (c.has("excludeStats")) {
+                        val value = c.get("excludeStats")
+                        require(value is Boolean) { "分类统计设置无效" }
+                        value
+                    } else false,
+                    if (c.has("colorKey")) {
+                        val value = c.get("colorKey")
+                        require(value is String && value in CategoryColorKeys.labels) { "分类颜色无效" }
+                        value
+                    } else "auto",
                 )
             }
         val es =
@@ -485,7 +516,9 @@ object Backup {
                 it.id > 0 &&
                     it.name.isNotBlank() &&
                     it.type in listOf("INCOME", "EXPENSE") &&
-                    it.iconKey in Repository.icons
+                    it.iconKey in Repository.icons &&
+                    (!it.excludeStats || it.type == "EXPENSE") &&
+                    it.colorKey in CategoryColorKeys.labels
             }
         )
         val categoriesById = cs.associateBy { it.id }

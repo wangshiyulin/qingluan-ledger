@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -46,8 +46,8 @@ fun EntryTagSelector(
             feedback()
             allTags = true
         },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().height(44.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
     ) {
         Text(
             if (selected.isEmpty()) "选择标签" else selected.joinToString("、"),
@@ -131,7 +131,7 @@ fun TagManagementPage(vm: LedgerViewModel, cats: List<Category>, back: () -> Uni
             val categoryLabel =
                 if (selectedCategory == 0L) "所有分类" else index[selectedCategory]?.name ?: "已删除分类"
             Text(typeLabel + categoryLabel)
-            Icon(Icons.Outlined.ArrowDropDown, null)
+            Icon(Icons.Rounded.ArrowDropDown, null)
         }
         if (visible.isEmpty())
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -156,12 +156,12 @@ fun TagManagementPage(vm: LedgerViewModel, cats: List<Category>, back: () -> Uni
                             },
                             leadingContent = {
                                 Icon(
-                                    Icons.AutoMirrored.Outlined.Label,
+                                    Icons.AutoMirrored.Rounded.Label,
                                     null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = settingsIconColor(),
                                 )
                             },
-                            trailingContent = { Icon(Icons.Outlined.ChevronRight, "编辑标签") },
+                            trailingContent = { Icon(Icons.Rounded.ChevronRight, "编辑标签") },
                             colors =
                                 ListItemDefaults.colors(
                                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -231,7 +231,7 @@ private fun TagEditor(
                             ?.let { "${if (it.type == "EXPENSE") "支出" else "收入"} · ${it.name}" }
                             ?: "选择所属分类"
                     )
-                    Icon(Icons.Outlined.ArrowDropDown, null)
+                    Icon(Icons.Rounded.ArrowDropDown, null)
                 }
                 Text("变更模板不会改写历史账单中的标签。", style = MaterialTheme.typography.bodySmall)
                 if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)

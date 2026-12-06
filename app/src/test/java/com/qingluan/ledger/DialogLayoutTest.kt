@@ -32,7 +32,8 @@ class DialogLayoutTest {
             compose.activity.setContent { MaterialTheme { BudgetPage(vm, cats) {} } }
         }
         compose.onNodeWithText("新增").performClick()
-        val currency = compose.onNodeWithText("CNY").fetchSemanticsNode().boundsInRoot
+        val currency =
+            compose.onNodeWithText(currencyLabel("CNY")).fetchSemanticsNode().boundsInRoot
         val total = compose.onNodeWithText("总预算").fetchSemanticsNode().boundsInRoot
         assertEquals(currency.center.y, total.center.y, 1f)
         assertTrue(total.left > currency.left)
@@ -60,11 +61,19 @@ class DialogLayoutTest {
             }
         }
         compose.onNodeWithText("限制日期范围").assertExists()
-        compose.onNode(hasClickAction() and hasAnyDescendant(hasText("票据")), useUnmergedTree = true).performScrollTo().performClick()
+        compose
+            .onNode(hasClickAction() and hasAnyDescendant(hasText("票据")), useUnmergedTree = true)
+            .scrollIfNeeded()
+            .performClick()
         compose.onNodeWithText("有票据").assertExists()
         compose.onNodeWithText("无票据").assertExists()
         // Dispose modal roots before ActivityScenario tears down the synthetic window.
         compose.runOnUiThread { compose.activity.setContent {} }
         compose.waitForIdle()
     }
+}
+
+private fun SemanticsNodeInteraction.scrollIfNeeded(): SemanticsNodeInteraction {
+    if (!isDisplayed()) performScrollTo()
+    return this
 }

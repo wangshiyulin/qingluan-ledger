@@ -8,15 +8,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Backspace
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import java.time.*
@@ -31,7 +30,6 @@ fun EntryPanel(
     busy: Boolean,
     initialCurrency: String = "CNY",
     initialType: String = "EXPENSE",
-    onCancel: () -> Unit,
     onManage: () -> Unit,
     onManageTags: (() -> Unit)? = null,
     draftReceipt: String? = null,
@@ -134,38 +132,28 @@ fun EntryPanel(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            listOf("EXPENSE" to "支出", "INCOME" to "收入").forEach { (value, label) ->
-                TextButton(
-                    modifier =
-                        Modifier.semantics {
-                            this.selected = type == value
-                            role = Role.Tab
-                        },
-                    onClick = {
-                        feedback()
-                        focus.clearFocus()
-                        keyboard?.hide()
-                        if (type != value) {
-                            type = value
-                            category = 0
-                        }
-                        picking = true
-                    },
-                ) {
-                    Text(
-                        label,
-                        fontWeight = if (type == value) FontWeight.Bold else FontWeight.Normal,
-                        color =
-                            if (type == value) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            TextButton(onClick = onCancel) { Text("取消") }
+            ConnectedButtonGroup(
+                options = listOf("EXPENSE" to "支出", "INCOME" to "收入"),
+                selected = type,
+                modifier = Modifier.weight(1f),
+                role = ConnectedRole.Primary,
+                onSelected = { value ->
+                    feedback()
+                    focus.clearFocus()
+                    keyboard?.hide()
+                    if (type != value) {
+                        type = value
+                        category = 0
+                    }
+                    picking = true
+                },
+            )
         }
         if (picking) {
-            key(type) {
+            EntryCategoryTransition(type, Modifier.fillMaxWidth().height(categoryViewport)) {
+                paneType ->
+                val visibleCategories =
+                    remember(cats, paneType) { cats.filter { it.type == paneType } }
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(categoryColumns),
                     modifier = Modifier.height(categoryViewport).testTag("entry-category-grid"),
@@ -173,7 +161,7 @@ fun EntryPanel(
                     contentPadding = PaddingValues(vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(categorySpacing),
                 ) {
-                    items(cats.filter { it.type == type }, key = { it.id }) { c ->
+                    items(visibleCategories, key = { it.id }) { c ->
                         Column(
                             Modifier.fillMaxWidth()
                                 .height(categoryHeight)
@@ -183,17 +171,30 @@ fun EntryPanel(
                                     role = Role.Button
                                 }
                                 .clickable {
-                                    feedback()
-                                    category = c.id
-                                    picking = false
+                                    if (paneType == type) {
+                                        feedback()
+                                        category = c.id
+                                        picking = false
+                                    }
                                 },
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
+                            val categoryColors =
+                                categoryTones(
+                                    c.colorKey,
+                                    MaterialTheme.colorScheme,
+                                    LocalDarkAppearance.current,
+                                )
                             Surface(
-                                shape = CircleShape,
+                                shape =
+                                    if (category == c.id) RoundedCornerShape(20.dp)
+                                    else CircleShape,
                                 color =
-                                    if (category == c.id) MaterialTheme.colorScheme.primaryContainer
-                                    else MaterialTheme.colorScheme.surfaceVariant,
+                                    if (category == c.id) categoryColors.accent
+                                    else categoryColors.container,
+                                contentColor =
+                                    if (category == c.id) categoryColors.onAccent
+                                    else categoryColors.onContainer,
                             ) {
                                 Icon(icon(c.iconKey), null, Modifier.padding(16.dp).size(24.dp))
                             }
@@ -213,7 +214,7 @@ fun EntryPanel(
                 onClick = onManage,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             ) {
-                Icon(Icons.Outlined.Settings, null, Modifier.size(18.dp))
+                Icon(Icons.Rounded.Settings, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("分类管理")
             }
@@ -241,12 +242,11 @@ fun EntryPanel(
                         maxLines = 1,
                     )
                 }
-                OutlinedTextField(
+                CompactNoteField(
                     note,
                     { note = it },
-                    Modifier.fillMaxWidth().testTag("entry-note"),
-                    label = { Text("备注") },
-                    singleLine = true,
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("entry-note"),
+                    placeholder = "备注",
                     shape = RoundedCornerShape(14.dp),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions =
@@ -331,7 +331,7 @@ fun EntryPanel(
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             if (value == "⌫")
-                                                Icon(Icons.AutoMirrored.Outlined.Backspace, null)
+                                                Icon(Icons.AutoMirrored.Rounded.Backspace, null)
                                             else
                                                 Text(
                                                     value,

@@ -8,8 +8,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -36,7 +36,6 @@ fun LiquidNavigation(tab: Int, backdrop: Backdrop, select: (Int) -> Unit) {
     val hardware = LocalView.current.isHardwareAccelerated
     val feedback = rememberAppFeedback("navigation")
     val latestSelect by rememberUpdatedState(select)
-    val latestTab by rememberUpdatedState(tab)
     val interactions = remember { MutableInteractionSource() }
     val pressed by interactions.collectIsPressedAsState()
     var dragging by remember { mutableStateOf(false) }
@@ -54,14 +53,15 @@ fun LiquidNavigation(tab: Int, backdrop: Backdrop, select: (Int) -> Unit) {
             label = "glass-position",
         )
     fun choose(index: Int) {
-        if (index != latestTab) {
-            if (hapticsEnabled) feedback()
-            latestSelect(index)
-        }
+        // The parent checks the actual destination synchronously. A rendered tab value may
+        // still be stale when a second tap arrives before recomposition.
+        if (hapticsEnabled) feedback()
+        latestSelect(index)
     }
     val labels = listOf("明细", "洞察", "我的")
-    val icons = listOf(Icons.AutoMirrored.Outlined.ReceiptLong, Icons.Outlined.Insights, Icons.Outlined.Person)
-    val shape = RoundedCornerShape(30.dp)
+    val icons =
+        listOf(Icons.AutoMirrored.Rounded.ReceiptLong, Icons.Rounded.Insights, Icons.Rounded.Person)
+    val shape = RoundedCornerShape(28.dp)
     Box(
         Modifier.fillMaxWidth()
             .navigationBarsPadding()
@@ -71,7 +71,7 @@ fun LiquidNavigation(tab: Int, backdrop: Backdrop, select: (Int) -> Unit) {
         BoxWithConstraints(
             Modifier.widthIn(max = 352.dp)
                 .fillMaxWidth()
-                .height(60.dp)
+                .height(56.dp)
                 .testTag("transparent-navigation")
                 .pointerInput(animationsEnabled, hapticsEnabled) {
                     detectHorizontalDragGestures(
@@ -126,13 +126,13 @@ fun LiquidNavigation(tab: Int, backdrop: Backdrop, select: (Int) -> Unit) {
                         shape,
                     )
             )
-            val lensShape = RoundedCornerShape(26.dp)
+            val lensShape = RoundedCornerShape(24.dp)
             Box(
                 Modifier.offset {
                         IntOffset((width * position + 4.dp).roundToPx(), 4.dp.roundToPx())
                     }
                     .width(width - 8.dp)
-                    .height(52.dp)
+                    .height(48.dp)
                     .graphicsLayer {
                         scaleX = 1f + .08f * progress
                         scaleY = 1f + .13f * progress
@@ -153,14 +153,14 @@ fun LiquidNavigation(tab: Int, backdrop: Backdrop, select: (Int) -> Unit) {
                                     drawRect(Color.White.copy(alpha = if (dark) .10f else .28f))
                                 },
                             )
-                        else Modifier.background(colors.tertiary.copy(alpha = .13f), lensShape)
+                        else Modifier.background(colors.surfaceContainerHighest, lensShape)
                     )
                     .border(.5.dp, Color.White.copy(alpha = if (dark) .26f else .65f), lensShape)
             )
             Row(Modifier.fillMaxSize()) {
                 labels.forEachIndexed { i, label ->
                     val active = if (dragging) dragIndex.roundToInt() == i else i == tab
-                    val color = if (active) colors.tertiary else colors.onSurfaceVariant
+                    val color = colors.onSurface
                     Column(
                         Modifier.weight(1f)
                             .fillMaxHeight()

@@ -11,13 +11,12 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.*
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -75,10 +74,7 @@ class MainActivity : ComponentActivity() {
                                 DesktopEntry.configure(this@MainActivity, shortcutEnabled)
                             }
                         }
-                        launchMotion =
-                            prefs[
-                                androidx.datastore.preferences.core.booleanPreferencesKey("motion")]
-                                ?: true
+                        launchMotion = true
                         launchReady = true
                         pendingSplashExit?.let { exit ->
                             pendingSplashExit = null
@@ -170,286 +166,310 @@ fun LedgerApp(
         remember(appearance.fontSize, appearance.customFontPercent, family) {
             appearanceTypography(appearance, family)
         }
-    MaterialTheme(colorScheme = scheme, typography = typography) {
-        val rows by vm.entries.collectAsStateWithLifecycle()
-        val cats by vm.categories.collectAsStateWithLifecycle()
-        val message by vm.message.collectAsStateWithLifecycle()
-        val undoBatch by vm.undoBatch.collectAsStateWithLifecycle()
-        val effects by vm.effects.collectAsStateWithLifecycle()
-        val selecting by vm.multiSelecting.collectAsStateWithLifecycle()
-        val experience by vm.experience.collectAsStateWithLifecycle()
-        val mainCurrency by vm.mainCurrency.collectAsStateWithLifecycle()
-        val managedTags by vm.managedTags.collectAsStateWithLifecycle()
-        var temporaryHide by remember { mutableStateOf<Boolean?>(null) }
-        LaunchedEffect(experience.hideAmounts) { temporaryHide = null }
-        val visibleExperience =
-            if (temporaryHide == null) experience
-            else experience.copy(hideAmounts = temporaryHide!!)
-        val toggleAmounts: () -> Unit = { temporaryHide = !visibleExperience.hideAmounts }
-        val nav = rememberNavController()
-        val navigationFocus = androidx.compose.ui.platform.LocalFocusManager.current
-        val navigationKeyboard =
-            androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-        fun openPage(page: String) {
-            if (nav.currentDestination?.route != page) {
-                navigationFocus.clearFocus()
-                navigationKeyboard?.hide()
-                nav.navigate(page) { launchSingleTop = true }
-            }
-        }
-        val back by nav.currentBackStackEntryAsState()
-        val route = back?.destination?.route ?: "明细"
-        val secondaryRoute =
-            route in secondaryPages || route in legacySettingsRoutes || route == ANNUAL_REPORT_ROUTE
-        var editId by rememberSaveable { mutableLongStateOf(0L) }
-        val edit =
-            remember(rows, editId) { if (editId == 0L) null else rows.find { it.id == editId } }
-        var sheetOpen by rememberSaveable { mutableStateOf(false) }
-        var entryInitialType by rememberSaveable { mutableStateOf("EXPENSE") }
-        val entryState = rememberSaveableStateHolder()
-        // Large image drafts stay in memory across management pages, outside saved-state Bundles.
-        var draftReceipt by remember { mutableStateOf<String?>(null) }
-        var initialDate by remember { mutableStateOf(LocalDate.now()) }
-        LaunchedEffect(quickType, sheetOpen, busy) {
-            if (quickType != null && !sheetOpen && !busy) {
-                entryInitialType = quickType
-                editId = 0L
-                initialDate = LocalDate.now()
-                entryState.removeState("entry")
-                draftReceipt = null
-                if (nav.currentDestination?.route != "明细")
-                    nav.navigate("明细") {
-                        popUpTo(nav.graph.startDestinationId) { saveState = true }
-                        launchSingleTop = true
-                    }
-                sheetOpen = true
-                consumeQuickEntry()
-            }
-        }
-
-        val navigationBackdrop = rememberLayerBackdrop()
-        val snack = remember { SnackbarHostState() }
-        LaunchedEffect(message, undoBatch?.token) {
-            message?.let { text ->
-                val batch =
-                    undoBatch?.takeIf { vm.undo.value.isNotEmpty() && text.startsWith("已删除") }
-                val undoable = batch != null
-                val result =
-                    snack.showSnackbar(
-                        text,
-                        actionLabel = if (undoable) "撤销" else null,
-                        withDismissAction = undoable,
-                    )
-                if (undoable) {
-                    if (result == SnackbarResult.ActionPerformed) vm.undoDelete(batch)
-                    else vm.clearUndo(batch.token)
-                }
-                if (vm.message.value == text) vm.message.value = null
-            }
-        }
-        val nativeHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-        val silentHaptic = remember {
-            object : androidx.compose.ui.hapticfeedback.HapticFeedback {
-                override fun performHapticFeedback(
-                    hapticFeedbackType: androidx.compose.ui.hapticfeedback.HapticFeedbackType
-                ) {}
-            }
-        }
-        CompositionLocalProvider(
-            androidx.compose.ui.platform.LocalHapticFeedback provides
-                if (effects.haptics) nativeHaptic else silentHaptic,
-            LocalEffects provides effects,
-            LocalDarkAppearance provides dark,
-            LocalExperience provides visibleExperience,
-            LocalMainCurrency provides mainCurrency,
-            LocalTagCatalog provides managedTags,
-            LocalCurrency provides mainCurrency,
-            LocalToggleAmounts provides toggleAmounts,
-            LocalCurrencyFrequency provides
-                remember(rows) { rows.groupingBy { it.currencyCode }.eachCount() },
-            LocalAppearance provides appearance,
-            LocalCategoryIndex provides remember(cats) { cats.associateBy { it.id } },
+    val transitionEffects by vm.effects.collectAsStateWithLifecycle()
+    ThemeRevealHost(theme, motionAllowed(transitionEffects), vm::theme) {
+        MaterialTheme(
+            colorScheme = scheme,
+            typography = typography,
+            shapes =
+                Shapes(
+                    extraSmall = RoundedCornerShape(8.dp),
+                    small = RoundedCornerShape(12.dp),
+                    medium = RoundedCornerShape(20.dp),
+                    large = RoundedCornerShape(28.dp),
+                    extraLarge = RoundedCornerShape(32.dp),
+                ),
         ) {
-            SideEffect { currentView.isHapticFeedbackEnabled = effects.haptics }
-            val feedback = rememberAppFeedback()
-            Box(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-                contentAlignment = Alignment.TopCenter,
+            val rows by vm.entries.collectAsStateWithLifecycle()
+            val cats by vm.categories.collectAsStateWithLifecycle()
+            val message by vm.message.collectAsStateWithLifecycle()
+            val undoBatch by vm.undoBatch.collectAsStateWithLifecycle()
+            val effects by vm.effects.collectAsStateWithLifecycle()
+            val selecting by vm.multiSelecting.collectAsStateWithLifecycle()
+            val experience by vm.experience.collectAsStateWithLifecycle()
+            val mainCurrency by vm.mainCurrency.collectAsStateWithLifecycle()
+            val managedTags by vm.managedTags.collectAsStateWithLifecycle()
+            var temporaryHide by remember { mutableStateOf<Boolean?>(null) }
+            LaunchedEffect(experience.hideAmounts) { temporaryHide = null }
+            val visibleExperience =
+                if (temporaryHide == null) experience
+                else experience.copy(hideAmounts = temporaryHide!!)
+            val toggleAmounts: () -> Unit = { temporaryHide = !visibleExperience.hideAmounts }
+            val nav = rememberNavController()
+            val navigationFocus = androidx.compose.ui.platform.LocalFocusManager.current
+            val navigationKeyboard =
+                androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+            fun openPage(page: String) {
+                if (nav.currentDestination?.route != page) {
+                    navigationFocus.clearFocus()
+                    navigationKeyboard?.hide()
+                    nav.navigate(page) { launchSingleTop = true }
+                }
+            }
+            val back by nav.currentBackStackEntryAsState()
+            val route = back?.destination?.route ?: "明细"
+            val secondaryRoute =
+                route in secondaryPages ||
+                    route in legacySettingsRoutes ||
+                    route == ANNUAL_REPORT_ROUTE
+            var editId by rememberSaveable { mutableLongStateOf(0L) }
+            val edit =
+                remember(rows, editId) { if (editId == 0L) null else rows.find { it.id == editId } }
+            var sheetOpen by rememberSaveable { mutableStateOf(false) }
+            var entryInitialType by rememberSaveable { mutableStateOf("EXPENSE") }
+            val entryState = rememberSaveableStateHolder()
+            // Large image drafts stay in memory across management pages, outside saved-state
+            // Bundles.
+            var draftReceipt by remember { mutableStateOf<String?>(null) }
+            var initialDate by remember { mutableStateOf(LocalDate.now()) }
+            LaunchedEffect(quickType, sheetOpen, busy) {
+                if (quickType != null && !sheetOpen && !busy) {
+                    entryInitialType = quickType
+                    editId = 0L
+                    initialDate = LocalDate.now()
+                    entryState.removeState("entry")
+                    draftReceipt = null
+                    if (nav.currentDestination?.route != "明细")
+                        nav.navigate("明细") {
+                            popUpTo(nav.graph.startDestinationId) { saveState = true }
+                            launchSingleTop = true
+                        }
+                    sheetOpen = true
+                    consumeQuickEntry()
+                }
+            }
+
+            val navigationBackdrop = rememberLayerBackdrop()
+            val snack = remember { SnackbarHostState() }
+            LaunchedEffect(message, undoBatch?.token) {
+                message?.let { text ->
+                    val batch = undoBatch?.takeIf {
+                        vm.undo.value.isNotEmpty() && text.startsWith("已删除")
+                    }
+                    val undoable = batch != null
+                    val result =
+                        showTransientSnackbar(
+                            snack,
+                            text,
+                            actionLabel = if (undoable) "撤销" else null,
+                            withDismissAction = undoable,
+                        )
+                    if (undoable) {
+                        if (result == SnackbarResult.ActionPerformed) vm.undoDelete(batch)
+                        else vm.clearUndo(batch.token)
+                    }
+                    if (vm.message.value == text) vm.message.value = null
+                }
+            }
+            val nativeHaptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+            val silentHaptic = remember {
+                object : androidx.compose.ui.hapticfeedback.HapticFeedback {
+                    override fun performHapticFeedback(
+                        hapticFeedbackType: androidx.compose.ui.hapticfeedback.HapticFeedbackType
+                    ) {}
+                }
+            }
+            CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalHapticFeedback provides
+                    if (effects.haptics) nativeHaptic else silentHaptic,
+                LocalEffects provides effects,
+                LocalDarkAppearance provides dark,
+                LocalExperience provides visibleExperience,
+                LocalMainCurrency provides mainCurrency,
+                LocalTagCatalog provides managedTags,
+                LocalCurrency provides mainCurrency,
+                LocalToggleAmounts provides toggleAmounts,
+                LocalCurrencyFrequency provides
+                    remember(rows) { rows.groupingBy { it.currencyCode }.eachCount() },
+                LocalAppearance provides appearance,
+                LocalCategoryIndex provides remember(cats) { cats.associateBy { it.id } },
             ) {
-                Scaffold(
-                    modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize(),
-                    snackbarHost = { SnackbarHost(snack) },
-                    containerColor = MaterialTheme.colorScheme.background,
-                    floatingActionButton = {
-                        if (!secondaryRoute && !selecting)
-                            LiquidEntryButton(navigationBackdrop) {
-                                feedback()
-                                editId = 0L
-                                entryInitialType = "EXPENSE"
-                                initialDate = LocalDate.now()
-                                entryState.removeState("entry")
-                                draftReceipt = null
-                                sheetOpen = true
-                            }
-                    },
-                    bottomBar = {
-                        if (!secondaryRoute) {
-                            val tabs = listOf("明细", "洞察", "我的")
-                            val density = androidx.compose.ui.platform.LocalDensity.current
-                            CompositionLocalProvider(
-                                androidx.compose.ui.platform.LocalDensity provides
-                                    Density(density.density, density.fontScale * appearance.scale)
-                            ) {
-                                LiquidNavigation(
-                                    tabs.indexOf(route).coerceAtLeast(0),
-                                    navigationBackdrop,
-                                ) { index ->
-                                    val label = tabs[index]
-                                    if (label != nav.currentDestination?.route) {
-                                        navigationFocus.clearFocus()
-                                        navigationKeyboard?.hide()
-                                        nav.navigate(label) {
-                                            popUpTo(nav.graph.startDestinationId) {
-                                                saveState = true
+                SideEffect { currentView.isHapticFeedbackEnabled = effects.haptics }
+                val feedback = rememberAppFeedback()
+                Box(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    Scaffold(
+                        modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize(),
+                        snackbarHost = { SnackbarHost(snack) },
+                        containerColor = MaterialTheme.colorScheme.background,
+                        floatingActionButton = {
+                            if (!secondaryRoute && !selecting)
+                                LiquidEntryButton(navigationBackdrop) {
+                                    feedback()
+                                    editId = 0L
+                                    entryInitialType = "EXPENSE"
+                                    initialDate = LocalDate.now()
+                                    entryState.removeState("entry")
+                                    draftReceipt = null
+                                    sheetOpen = true
+                                }
+                        },
+                        bottomBar = {
+                            if (!secondaryRoute) {
+                                val tabs = listOf("明细", "洞察", "我的")
+                                val density = androidx.compose.ui.platform.LocalDensity.current
+                                CompositionLocalProvider(
+                                    androidx.compose.ui.platform.LocalDensity provides
+                                        Density(
+                                            density.density,
+                                            density.fontScale * appearance.scale,
+                                        )
+                                ) {
+                                    LiquidNavigation(
+                                        tabs.indexOf(route).coerceAtLeast(0),
+                                        navigationBackdrop,
+                                    ) { index ->
+                                        val label = tabs[index]
+                                        if (label != nav.currentDestination?.route) {
+                                            navigationFocus.clearFocus()
+                                            navigationKeyboard?.hide()
+                                            nav.navigate(label) {
+                                                popUpTo(nav.graph.startDestinationId) {
+                                                    saveState = true
+                                                }
+                                                launchSingleTop = true
+                                                restoreState = true
                                             }
-                                            launchSingleTop = true
-                                            restoreState = true
                                         }
                                     }
                                 }
                             }
-                        }
-                    },
-                ) { padding ->
-                    val floating = route in listOf("明细", "洞察", "我的")
-                    CompositionLocalProvider(
-                        LocalFloatingBottomInset provides
-                            if (floating) padding.calculateBottomPadding() else 0.dp
-                    ) {
-                        Box(
-                            Modifier.fillMaxSize()
-                                .then(
-                                    if (!secondaryRoute && currentView.isHardwareAccelerated)
-                                        Modifier.layerBackdrop(navigationBackdrop)
-                                    else Modifier
-                                )
-                                .background(MaterialTheme.colorScheme.background)
+                        },
+                    ) { padding ->
+                        val floating = route in listOf("明细", "洞察", "我的")
+                        CompositionLocalProvider(
+                            LocalFloatingBottomInset provides
+                                if (floating) padding.calculateBottomPadding() else 0.dp
                         ) {
-                            NavHost(
-                                nav,
-                                startDestination = "明细",
-                                enterTransition = { pageEnter(motionAllowed(effects)) },
-                                exitTransition = { pageExit(motionAllowed(effects)) },
-                                popEnterTransition = {
-                                    pageEnter(motionAllowed(effects), pop = true)
-                                },
-                                popExitTransition = {
-                                    pageExit(motionAllowed(effects), pop = true)
-                                },
-                                modifier =
-                                    Modifier.fillMaxSize()
-                                        .padding(
-                                            top = padding.calculateTopPadding(),
-                                            bottom =
-                                                if (floating) 0.dp
-                                                else padding.calculateBottomPadding(),
-                                            start =
-                                                padding.calculateStartPadding(
-                                                    androidx.compose.ui.platform
-                                                        .LocalLayoutDirection
-                                                        .current
-                                                ),
-                                            end =
-                                                padding.calculateEndPadding(
-                                                    androidx.compose.ui.platform
-                                                        .LocalLayoutDirection
-                                                        .current
-                                                ),
-                                        ),
+                            Box(
+                                Modifier.fillMaxSize()
+                                    .then(
+                                        if (!secondaryRoute && currentView.isHardwareAccelerated)
+                                            Modifier.layerBackdrop(navigationBackdrop)
+                                        else Modifier
+                                    )
+                                    .background(MaterialTheme.colorScheme.background)
                             ) {
-                                composable("明细") {
-                                    RouteSurface(route == "明细") {
-                                        Details(
-                                            rows,
-                                            cats,
-                                            onEdit = {
-                                                editId = it.id
+                                NavHost(
+                                    nav,
+                                    startDestination = "明细",
+                                    enterTransition = { pageEnter(motionAllowed(effects)) },
+                                    exitTransition = { pageExit(motionAllowed(effects)) },
+                                    popEnterTransition = {
+                                        pageEnter(motionAllowed(effects), pop = true)
+                                    },
+                                    popExitTransition = {
+                                        pageExit(motionAllowed(effects), pop = true)
+                                    },
+                                    modifier =
+                                        Modifier.fillMaxSize()
+                                            .padding(
+                                                top = padding.calculateTopPadding(),
+                                                bottom =
+                                                    if (floating) 0.dp
+                                                    else padding.calculateBottomPadding(),
+                                                start =
+                                                    padding.calculateStartPadding(
+                                                        androidx.compose.ui.platform
+                                                            .LocalLayoutDirection
+                                                            .current
+                                                    ),
+                                                end =
+                                                    padding.calculateEndPadding(
+                                                        androidx.compose.ui.platform
+                                                            .LocalLayoutDirection
+                                                            .current
+                                                    ),
+                                            ),
+                                ) {
+                                    composable("明细") {
+                                        RouteSurface(route == "明细") {
+                                            Details(
+                                                rows,
+                                                cats,
+                                                onEdit = {
+                                                    editId = it.id
+                                                    entryState.removeState("entry")
+                                                    draftReceipt = null
+                                                    sheetOpen = true
+                                                },
+                                                onDelete = { vm.deleteEntries(listOf(it)) },
+                                                vm = vm,
+                                                openRecurring = { openPage("周期账单") },
+                                            )
+                                        }
+                                    }
+                                    composable("洞察") {
+                                        RouteSurface(route == "洞察") {
+                                            Insights(
+                                                rows,
+                                                cats,
+                                                persist = vm::experience,
+                                                openAnnual = { year -> openPage("年度报告/$year") },
+                                            ) { d ->
+                                                initialDate = d
+                                                entryInitialType = "EXPENSE"
+                                                editId = 0L
                                                 entryState.removeState("entry")
                                                 draftReceipt = null
                                                 sheetOpen = true
-                                            },
-                                            onDelete = { vm.deleteEntries(listOf(it)) },
-                                            vm = vm,
-                                            openRecurring = { openPage("周期账单") },
-                                        )
-                                    }
-                                }
-                                composable("洞察") {
-                                    RouteSurface(route == "洞察") {
-                                        Insights(
-                                            rows,
-                                            cats,
-                                            persist = vm::experience,
-                                            openAnnual = { year -> openPage("年度报告/$year") },
-                                        ) { d ->
-                                            initialDate = d
-                                            entryInitialType = "EXPENSE"
-                                            editId = 0L
-                                            entryState.removeState("entry")
-                                            draftReceipt = null
-                                            sheetOpen = true
-                                        }
-                                    }
-                                }
-                                composable("我的") {
-                                    RouteSurface(route == "我的") {
-                                        SettingsHome(vm, rows, ::openPage)
-                                    }
-                                }
-                                composable(
-                                    ANNUAL_REPORT_ROUTE,
-                                    arguments =
-                                        listOf(
-                                            androidx.navigation.navArgument("year") {
-                                                type = androidx.navigation.NavType.IntType
                                             }
-                                        ),
-                                ) { entry ->
-                                    RouteSurface(route == ANNUAL_REPORT_ROUTE) {
-                                        AnnualReportPage(
-                                            rows,
-                                            cats,
-                                            entry.arguments?.getInt("year") ?: LocalDate.now().year,
-                                        ) {
-                                            if (
-                                                nav.currentDestination?.route == ANNUAL_REPORT_ROUTE
-                                            )
-                                                nav.popBackStack()
                                         }
                                     }
-                                }
-                                secondaryPages.forEach { page ->
-                                    composable(page) {
-                                        RouteSurface(route == page) {
-                                            Settings(
-                                                vm,
+                                    composable("我的") {
+                                        RouteSurface(route == "我的") {
+                                            SettingsHome(vm, rows, ::openPage)
+                                        }
+                                    }
+                                    composable(
+                                        ANNUAL_REPORT_ROUTE,
+                                        arguments =
+                                            listOf(
+                                                androidx.navigation.navArgument("year") {
+                                                    type = androidx.navigation.NavType.IntType
+                                                }
+                                            ),
+                                    ) { entry ->
+                                        RouteSurface(route == ANNUAL_REPORT_ROUTE) {
+                                            AnnualReportPage(
+                                                rows,
                                                 cats,
-                                                page,
-                                                back = {
-                                                    if (nav.currentDestination?.route == page)
-                                                        nav.popBackStack()
-                                                },
-                                                open = ::openPage,
-                                            )
+                                                entry.arguments?.getInt("year")
+                                                    ?: LocalDate.now().year,
+                                            ) {
+                                                if (
+                                                    nav.currentDestination?.route ==
+                                                        ANNUAL_REPORT_ROUTE
+                                                )
+                                                    nav.popBackStack()
+                                            }
                                         }
                                     }
-                                }
-                                legacySettingsRoutes.forEach { (oldRoute, targetRoute) ->
-                                    composable(oldRoute) {
-                                        LaunchedEffect(oldRoute) {
-                                            nav.navigate(targetRoute) {
-                                                popUpTo(oldRoute) { inclusive = true }
-                                                launchSingleTop = true
+                                    secondaryPages.forEach { page ->
+                                        composable(page) {
+                                            RouteSurface(route == page) {
+                                                Settings(
+                                                    vm,
+                                                    cats,
+                                                    page,
+                                                    back = {
+                                                        if (nav.currentDestination?.route == page)
+                                                            nav.popBackStack()
+                                                    },
+                                                    open = ::openPage,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    legacySettingsRoutes.forEach { (oldRoute, targetRoute) ->
+                                        composable(oldRoute) {
+                                            LaunchedEffect(oldRoute) {
+                                                nav.navigate(targetRoute) {
+                                                    popUpTo(oldRoute) { inclusive = true }
+                                                    launchSingleTop = true
+                                                }
                                             }
                                         }
                                     }
@@ -458,42 +478,38 @@ fun LedgerApp(
                         }
                     }
                 }
-            }
-            BackupReminder(vm)
-            if (sheetOpen && !secondaryRoute) {
-                EntrySheet(
-                    dismiss = {
-                        sheetOpen = false
-                        draftReceipt = null
-                    }
-                ) {
-                    entryState.SaveableStateProvider("entry") {
-                        EntryPanel(
-                            edit,
-                            initialDate,
-                            cats,
-                            busy,
-                            initialCurrency = mainCurrency,
-                            initialType = entryInitialType,
-                            onCancel = {
-                                sheetOpen = false
-                                draftReceipt = null
-                            },
-                            onManage = { openPage("分类管理") },
-                            onManageTags = { openPage("标签管理") },
-                            draftReceipt = draftReceipt,
-                            updateDraftReceipt = { draftReceipt = it },
-                            save = { e ->
-                                vm.save(e) {
-                                    feedback()
-                                    sheetOpen = false
-                                    entryState.removeState("entry")
-                                    draftReceipt = null
-                                    editId = 0L
-                                    nav.navigate("明细") { popUpTo("明细") { inclusive = true } }
-                                }
-                            },
-                        )
+                BackupReminder(vm)
+                if (sheetOpen && !secondaryRoute) {
+                    EntrySheet(
+                        dismiss = {
+                            sheetOpen = false
+                            draftReceipt = null
+                        }
+                    ) {
+                        entryState.SaveableStateProvider("entry") {
+                            EntryPanel(
+                                edit,
+                                initialDate,
+                                cats,
+                                busy,
+                                initialCurrency = mainCurrency,
+                                initialType = entryInitialType,
+                                onManage = { openPage("分类管理") },
+                                onManageTags = { openPage("标签管理") },
+                                draftReceipt = draftReceipt,
+                                updateDraftReceipt = { draftReceipt = it },
+                                save = { e ->
+                                    vm.save(e) {
+                                        feedback()
+                                        sheetOpen = false
+                                        entryState.removeState("entry")
+                                        draftReceipt = null
+                                        editId = 0L
+                                        nav.navigate("明细") { popUpTo("明细") { inclusive = true } }
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -502,9 +518,14 @@ fun LedgerApp(
 }
 
 @Composable
-fun Summary(rows: List<Entry>) {
+fun Summary(rows: List<Entry>, cats: List<Category> = emptyList()) {
     val fallback = LocalCurrency.current
-    val groups = remember(rows, fallback) { currencyGroups(rows, fallback) }
+    val groups =
+        remember(rows, cats, fallback) {
+            currencyGroups(rows, fallback).mapValues { (_, entries) ->
+                statisticsEntries(entries, cats)
+            }
+        }
     Column {
         groups.forEach { (code, entries) ->
             CompositionLocalProvider(LocalCurrency provides code) {
@@ -527,7 +548,11 @@ private fun CurrencySummary(rows: List<Entry>) {
         listOf(
                 Triple("收入", displayMoney(t.income, currency), MaterialTheme.colorScheme.primary),
                 Triple("支出", displayMoney(t.expense, currency), spendingColor()),
-                Triple("结余", displayMoney(t.balance, currency), MaterialTheme.colorScheme.onSurface),
+                Triple(
+                    "结余",
+                    displayMoney(t.balance, currency),
+                    MaterialTheme.colorScheme.onSurface,
+                ),
             )
             .forEach { (label, value, color) ->
                 Column(Modifier.weight(1f)) {
@@ -558,7 +583,7 @@ fun DateButton(date: LocalDate, onChange: (LocalDate) -> Unit) {
     var open by remember { mutableStateOf(false) }
     TextButton(onClick = { open = true }) {
         Text(date.toString())
-        Icon(Icons.Outlined.ExpandMore, null)
+        Icon(Icons.Rounded.ExpandMore, null)
     }
     if (open) AppDateDialog(date, { open = false }, onChange)
 }
@@ -625,8 +650,19 @@ fun EntryRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-                    Icon(icon(c?.iconKey ?: "circle"), null, Modifier.padding(7.dp).size(18.dp))
+                val tones =
+                    categoryTones(
+                        c?.colorKey ?: "auto",
+                        MaterialTheme.colorScheme,
+                        LocalDarkAppearance.current,
+                    )
+                Surface(shape = RoundedCornerShape(12.dp), color = tones.container) {
+                    Icon(
+                        icon(c?.iconKey ?: "circle"),
+                        null,
+                        Modifier.padding(9.dp).size(20.dp),
+                        tint = tones.onContainer,
+                    )
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -669,13 +705,29 @@ fun EntryRow(
 }
 
 @Composable
-fun MonthHeader(month: LocalDate, rows: List<Entry>, change: (LocalDate) -> Unit) {
+fun MonthHeader(
+    month: LocalDate,
+    rows: List<Entry>,
+    cats: List<Category> = emptyList(),
+    change: (LocalDate) -> Unit,
+) {
     val defaultCurrency = LocalMainCurrency.current
-    val groups = remember(rows, defaultCurrency) { currencyGroups(rows, defaultCurrency) }
+    val groups =
+        remember(rows, cats, defaultCurrency) {
+            currencyGroups(rows, defaultCurrency).mapValues { (_, entries) ->
+                statisticsEntries(entries, cats)
+            }
+        }
     Column {
         groups.entries.forEachIndexed { index, (code, entries) ->
             CompositionLocalProvider(LocalCurrency provides code) {
-                MonthCurrencyHeader(month, entries, index == 0, groups.size > 1, change)
+                MonthCurrencyHeader(
+                    month,
+                    entries,
+                    index == 0,
+                    groups.size > 1 || code != "CNY",
+                    change,
+                )
             }
         }
     }
@@ -706,6 +758,8 @@ private fun MonthCurrencyHeader(
                     onClick = { open = true },
                     contentPadding = PaddingValues(4.dp),
                     modifier = Modifier.testTag("detail-period"),
+                    colors = transparentButtonColors(),
+                    shape = RoundedCornerShape(8.dp),
                 ) {
                     Column {
                         Text("${month.year}年", style = MaterialTheme.typography.labelSmall)
@@ -714,7 +768,7 @@ private fun MonthCurrencyHeader(
                                 "${month.monthValue}月",
                                 style = MaterialTheme.typography.titleMedium,
                             )
-                            Icon(Icons.Outlined.ArrowDropDown, null, Modifier.size(16.dp))
+                            Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(16.dp))
                         }
                     }
                 }
@@ -799,7 +853,7 @@ fun Details(
     val due = recurring.count { it.enabled && !LocalDate.parse(it.nextDate).isAfter(today) }
     var month by remember { mutableStateOf(LocalDate.now().withDayOfMonth(1)) }
     var query by remember { mutableStateOf("") }
-    var type by remember { mutableStateOf("EXPENSE") }
+    var type by remember { mutableStateOf("all") }
     var category by remember { mutableLongStateOf(0L) }
     var from by remember { mutableStateOf<LocalDate?>(null) }
     var to by remember { mutableStateOf<LocalDate?>(null) }
@@ -838,7 +892,7 @@ fun Details(
                         searchCategories[e.categoryId]?.name?.contains(query, true) == true)
             }
         }
-    val filtered = remember(scoped, type) { scoped.filter { it.type == type } }
+    val filtered = remember(scoped, type) { scoped.filter { type == "all" || it.type == type } }
     LaunchedEffect(filtered) { vm?.currentExportIds?.value = filtered.map { it.id }.toSet() }
     val grouped = remember(filtered, zone) { filtered.groupBy { it.date() } }
     var visibleCount by
@@ -848,10 +902,10 @@ fun Details(
     val listState = rememberLazyListState()
     LaunchedEffect(listState, filtered.size) {
         snapshotFlow {
-                listState.layoutInfo.let {
-                    it.visibleItemsInfo.lastOrNull()?.index to it.totalItemsCount
-                }
+            listState.layoutInfo.let {
+                it.visibleItemsInfo.lastOrNull()?.index to it.totalItemsCount
             }
+        }
             .collect { (last, total) ->
                 if (last != null && last >= total - 8 && visibleCount < filtered.size)
                     visibleCount = minOf(visibleCount + 50, filtered.size)
@@ -889,7 +943,7 @@ fun Details(
                 )
             }
             item {
-                MonthHeader(month, scoped) {
+                MonthHeader(month, scoped, cats) {
                     month = it
                     from = null
                     to = null
@@ -1046,7 +1100,7 @@ fun Details(
                 advanced =
                     next.copy(
                         keyword = "",
-                        type = "EXPENSE",
+                        type = "all",
                         categoryId = 0,
                         from = null,
                         to = null,
@@ -1091,12 +1145,6 @@ fun Empty(title: String = "暂无账单") {
         Modifier.fillMaxWidth().padding(vertical = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Image(
-            androidx.compose.ui.res.painterResource(R.drawable.brand_logo),
-            "青鸾记账",
-            Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)),
-        )
-        Spacer(Modifier.height(12.dp))
         Text(
             title,
             style = MaterialTheme.typography.bodyMedium,

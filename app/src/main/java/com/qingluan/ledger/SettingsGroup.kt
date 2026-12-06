@@ -39,7 +39,7 @@ internal fun SettingsHeading(title: String) {
         title,
         Modifier.padding(start = 12.dp, top = 8.dp, bottom = 2.dp),
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
+        color = MaterialTheme.colorScheme.onSurface,
         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
     )
 }

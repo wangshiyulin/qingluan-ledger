@@ -6,8 +6,8 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
-import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -121,7 +121,7 @@ fun TrashPage(vm: LedgerViewModel, back: () -> Unit) {
                                     },
                                     modifier = Modifier.size(40.dp),
                                 ) {
-                                    Icon(Icons.Outlined.Restore, "恢复账单", Modifier.size(20.dp))
+                                    Icon(Icons.Rounded.Restore, "恢复账单", Modifier.size(20.dp))
                                 }
                                 IconButton(
                                     onClick = {
@@ -131,7 +131,7 @@ fun TrashPage(vm: LedgerViewModel, back: () -> Unit) {
                                     modifier = Modifier.size(40.dp),
                                 ) {
                                     Icon(
-                                        Icons.Outlined.DeleteOutline,
+                                        Icons.Rounded.DeleteOutline,
                                         "彻底删除账单",
                                         Modifier.size(20.dp),
                                         tint = MaterialTheme.colorScheme.error,

@@ -14,8 +14,9 @@ internal fun readSyncId(json: JSONObject): String =
 
 // Legacy records get a deterministic identity, persisted on the first merge. Database IDs may
 // subsequently change when independently created records from different devices collide.
-internal fun stableSyncId(value: String, legacy: String): String =
-    value.ifEmpty { UUID.nameUUIDFromBytes(legacy.toByteArray(Charsets.UTF_8)).toString() }
+internal fun stableSyncId(value: String, legacy: String): String = value.ifEmpty {
+    UUID.nameUUIDFromBytes(legacy.toByteArray(Charsets.UTF_8)).toString()
+}
 
 internal fun entrySyncId(e: Entry) = stableSyncId(e.syncId, "entry:${e.id}:${e.createdAt}")
 
@@ -106,6 +107,32 @@ internal fun mergeSnapshots(
     val mapping =
         incoming.categories.associate { remote ->
             val name = remote.type to remote.name
+            val existing = byName[name]
+            if (existing != null && existing.excludeStats != remote.excludeStats) {
+                val conflictKey = "分类统计:${existing.id}"
+                fun describe(category: Category) =
+                    "${category.name} · ${if (category.excludeStats) "不计入支出统计" else "计入统计"}"
+                conflicts +=
+                    RestoreConflict(conflictKey, "分类统计", describe(existing), describe(remote))
+                if (conflictKey in backupChoices) {
+                    val selected = existing.copy(excludeStats = remote.excludeStats)
+                    categories[categories.indexOf(existing)] = selected
+                    byName[name] = selected
+                }
+            }
+            val current = byName[name]
+            if (current != null && current.colorKey != remote.colorKey) {
+                val conflictKey = "分类颜色:${current.id}"
+                fun describe(category: Category) =
+                    "${category.name} · ${CategoryColorKeys.labels.getValue(category.colorKey)}"
+                conflicts +=
+                    RestoreConflict(conflictKey, "分类颜色", describe(current), describe(remote))
+                if (conflictKey in backupChoices) {
+                    val selected = current.copy(colorKey = remote.colorKey)
+                    categories[categories.indexOf(current)] = selected
+                    byName[name] = selected
+                }
+            }
             val target =
                 byName[name]
                     ?: remote.copy(id = categoryIds.take(remote.id)).also {

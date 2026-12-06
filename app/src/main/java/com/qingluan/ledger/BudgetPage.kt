@@ -8,7 +8,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -32,10 +32,10 @@ fun BudgetPage(vm: LedgerViewModel, cats: List<Category>, back: () -> Unit) {
     val feedback = rememberAppFeedback()
     val zone = ZoneId.systemDefault()
     val spent =
-        remember(rows, month, zone) {
+        remember(rows, month, zone, cats) {
             val span = DateSpan.month(month)
             val result = mutableMapOf<Pair<String, Long>, Long>()
-            rows
+            statisticsEntries(rows, cats)
                 .asSequence()
                 .filter { it.type == "EXPENSE" && span.contains(it) }
                 .forEach { row ->
@@ -60,7 +60,7 @@ fun BudgetPage(vm: LedgerViewModel, cats: List<Category>, back: () -> Unit) {
         }
         TextButton(onClick = { period = true }, modifier = Modifier.padding(horizontal = 16.dp)) {
             Text("${month.year}年${month.monthValue}月")
-            Icon(Icons.Outlined.ArrowDropDown, null)
+            Icon(Icons.Rounded.ArrowDropDown, null)
         }
         if (effectiveRules.isEmpty())
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -84,7 +84,7 @@ fun BudgetPage(vm: LedgerViewModel, cats: List<Category>, back: () -> Unit) {
                     val remaining = rule.limit - used
                     val tint =
                         if (remaining < 0) MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.tertiary
                     Card(
                         onClick = {
                             feedback()
@@ -94,7 +94,10 @@ fun BudgetPage(vm: LedgerViewModel, cats: List<Category>, back: () -> Unit) {
                         shape = RoundedCornerShape(16.dp),
                         colors =
                             CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                                containerColor =
+                                    if (rule.categoryId == 0L)
+                                        MaterialTheme.colorScheme.secondaryContainer
+                                    else MaterialTheme.colorScheme.surfaceContainerLow
                             ),
                     ) {
                         Column(
@@ -188,7 +191,7 @@ private fun BudgetEditor(
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                         )
-                        Icon(Icons.Outlined.ArrowDropDown, null, Modifier.size(18.dp))
+                        Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(18.dp))
                     }
                     OutlinedButton(
                         onClick = { categoryOpen = true },
@@ -203,7 +206,7 @@ private fun BudgetEditor(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Icon(Icons.Outlined.ArrowDropDown, null, Modifier.size(18.dp))
+                        Icon(Icons.Rounded.ArrowDropDown, null, Modifier.size(18.dp))
                     }
                 }
                 OutlinedTextField(

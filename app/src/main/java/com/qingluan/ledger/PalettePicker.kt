@@ -9,9 +9,9 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,7 +41,7 @@ internal fun PalettePreview(color: Color, modifier: Modifier = Modifier, checked
     Box(modifier.size(32.dp).background(color, PetalShape), contentAlignment = Alignment.Center) {
         if (checked)
             Icon(
-                Icons.Outlined.Check,
+                Icons.Rounded.Check,
                 null,
                 Modifier.size(18.dp),
                 tint = if (color.luminance() > .4f) Color(0xFF18222C) else Color.White,
@@ -62,16 +62,14 @@ fun PaletteDialog(vm: LedgerViewModel, style: AppAppearance, dismiss: () -> Unit
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                val choices =
-                    listOf(Triple("system", "系统动态", colors.primary)) +
-                        LedgerPalette.entries.map { Triple(it.key, it.title, it.seed) }
+                val choices = LedgerPalette.entries.map { Triple(it.key, it.title, it.seed) }
                 choices.chunked(2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { (key, title, seed) ->
                             val active = selected == key
                             Row(
                                 Modifier.weight(1f)
-                                    .heightIn(min = 64.dp)
+                                    .heightIn(min = 56.dp)
                                     .clip(RoundedCornerShape(18.dp))
                                     .background(
                                         if (active) colors.primaryContainer
@@ -88,7 +86,7 @@ fun PaletteDialog(vm: LedgerViewModel, style: AppAppearance, dismiss: () -> Unit
                                     }
                                     .semantics { this.selected = active }
                                     .testTag("palette-$key")
-                                    .padding(10.dp),
+                                    .padding(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {

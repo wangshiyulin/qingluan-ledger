@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -84,16 +84,15 @@ fun CategoryManager(
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             PageBackButton(back)
-            listOf("EXPENSE" to "支出", "INCOME" to "收入").forEach { (v, n) ->
-                FilterChip(
-                    type == v,
-                    { type = v },
-                    label = { Text(n) },
-                    modifier = Modifier.weight(1f).padding(end = 8.dp),
-                )
-            }
+            ConnectedButtonGroup(
+                options = listOf("EXPENSE" to "支出", "INCOME" to "收入"),
+                selected = type,
+                onSelected = { type = it },
+                modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+                role = ConnectedRole.Secondary,
+            )
             if (onMigrate != null)
-                IconButton(onClick = onMigrate) { Icon(Icons.Outlined.SwapHoriz, "分类迁移") }
+                IconButton(onClick = onMigrate) { Icon(Icons.Rounded.SwapHoriz, "分类迁移") }
         }
         Box(
             Modifier.weight(1f).fillMaxWidth().clipToBounds().pointerInput(type) {
@@ -233,7 +232,7 @@ fun CategoryManager(
                             edit(c)
                         }
                     ) {
-                        Icon(Icons.Outlined.Edit, null)
+                        Icon(Icons.Rounded.Edit, null)
                         Text("编辑")
                     }
                     TextButton(
@@ -242,7 +241,7 @@ fun CategoryManager(
                             delete(c)
                         }
                     ) {
-                        Icon(Icons.Outlined.DeleteOutline, null)
+                        Icon(Icons.Rounded.DeleteOutline, null)
                         Text("删除")
                     }
                 }
@@ -262,12 +261,13 @@ private fun CategoryTile(
         modifier.fillMaxWidth().padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        val categoryColors =
+            categoryTones(category.colorKey, MaterialTheme.colorScheme, LocalDarkAppearance.current)
         Surface(
             modifier = if (lifted) Modifier.shadow(8.dp, RoundedCornerShape(20.dp)) else Modifier,
             shape = RoundedCornerShape(20.dp),
-            color =
-                if (lifted) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = if (lifted) categoryColors.accent else categoryColors.container,
+            contentColor = if (lifted) categoryColors.onAccent else categoryColors.onContainer,
         ) {
             Icon(icon(category.iconKey), null, Modifier.padding(14.dp).size(24.dp))
         }

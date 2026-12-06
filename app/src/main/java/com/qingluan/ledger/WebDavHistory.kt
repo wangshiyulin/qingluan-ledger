@@ -44,14 +44,11 @@ object WebDavHistory {
 
     fun allowed(name: String): Boolean = name == LEGACY || owned(name)
 
-    fun timestamp(name: String): Long =
-        runCatching {
-                Instant.from(
-                        format.parse(pattern.matchEntire(name)?.groupValues?.get(1) ?: return 0L)
-                    )
-                    .toEpochMilli()
-            }
-            .getOrDefault(0L)
+    fun timestamp(name: String): Long = runCatching {
+        Instant.from(format.parse(pattern.matchEntire(name)?.groupValues?.get(1) ?: return 0L))
+            .toEpochMilli()
+    }
+        .getOrDefault(0L)
 
     fun strongEtag(value: String?): Boolean =
         value != null &&
@@ -78,28 +75,26 @@ object WebDavHistory {
         return old
     }
 
-    private fun child(collection: URL, href: String): String? =
-        runCatching {
-                val base = collection.toURI()
-                val raw = URI(href.trim())
-                if (raw.rawUserInfo != null || raw.rawQuery != null || raw.rawFragment != null)
-                    return null
-                val resolved = base.resolve(raw)
-                if (
-                    resolved.scheme != base.scheme ||
-                        resolved.host != base.host ||
-                        resolved.port != base.port
-                )
-                    return null
-                val parent = base.rawPath
-                val path = resolved.rawPath ?: return null
-                if (!path.startsWith(parent)) return null
-                val name = path.removePrefix(parent)
-                // Do not decode: encoded separators, dots, aliases and descendants are not
-                // accepted.
-                name.takeIf { allowed(it) }
-            }
-            .getOrNull()
+    private fun child(collection: URL, href: String): String? = runCatching {
+        val base = collection.toURI()
+        val raw = URI(href.trim())
+        if (raw.rawUserInfo != null || raw.rawQuery != null || raw.rawFragment != null) return null
+        val resolved = base.resolve(raw)
+        if (
+            resolved.scheme != base.scheme ||
+                resolved.host != base.host ||
+                resolved.port != base.port
+        )
+            return null
+        val parent = base.rawPath
+        val path = resolved.rawPath ?: return null
+        if (!path.startsWith(parent)) return null
+        val name = path.removePrefix(parent)
+        // Do not decode: encoded separators, dots, aliases and descendants are not
+        // accepted.
+        name.takeIf { allowed(it) }
+    }
+        .getOrNull()
 
     fun parse(collection: URL, bytes: ByteArray): List<WebDavHistoryEntry> {
         require(bytes.size <= MAX_LIST_BYTES) { "远端备份列表过大" }
@@ -181,8 +176,7 @@ object WebDavHistory {
                         "href" -> if (propstatDepth < 0) href = text
                         "status" ->
                             if (propstatDepth >= 0) propStatus = text else responseStatus = text
-                        else ->
-                            if (propstatDepth >= 0 && field != "collection") props[field!!] = text
+                        else -> if (propstatDepth >= 0 && field != "collection") props[field] = text
                     }
                     field = null
                 }

@@ -101,12 +101,18 @@ fun ConfigChoice(
 }
 
 @Composable
-fun ConfigSwitch(label: String, value: Boolean, update: (Boolean) -> Unit) {
+fun ConfigSwitch(
+    label: String,
+    value: Boolean,
+    modifier: Modifier = Modifier,
+    image: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    update: (Boolean) -> Unit,
+) {
     val feedback = rememberAppFeedback()
     Surface(shape = settingsItemShape(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         ListItem(
             modifier =
-                Modifier.toggleable(
+                modifier.toggleable(
                     value,
                     role = Role.Switch,
                     onValueChange = {
@@ -115,6 +121,11 @@ fun ConfigSwitch(label: String, value: Boolean, update: (Boolean) -> Unit) {
                     },
                 ),
             headlineContent = { Text(label) },
+            leadingContent =
+                if (image == null) null
+                else {
+                    { Icon(image, null, tint = settingsIconColor()) }
+                },
             trailingContent = { Switch(value, null) },
             colors =
                 ListItemDefaults.colors(

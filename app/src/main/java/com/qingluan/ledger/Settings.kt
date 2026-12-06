@@ -5,15 +5,19 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.EventNote
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.rounded.EventNote
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -25,7 +29,6 @@ fun Settings(
     open: (String) -> Unit = {},
 ) {
     val theme by vm.theme.collectAsState()
-    val effects by vm.effects.collectAsState()
     val style by vm.appearance.collectAsState()
     val mainCurrency by vm.mainCurrency.collectAsState()
     var currencyPicker by remember { mutableStateOf(false) }
@@ -33,6 +36,8 @@ fun Settings(
     var font by remember { mutableStateOf(false) }
     var palette by remember { mutableStateOf(false) }
     var appearance by remember { mutableStateOf(false) }
+    var themeOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val themeReveal = LocalThemeReveal.current
     var clear by remember { mutableStateOf(false) }
     var edit by remember { mutableStateOf<Category?>(null) }
     var deleting by remember { mutableStateOf<Category?>(null) }
@@ -80,22 +85,40 @@ fun Settings(
                     item { SettingsHeading("外观") }
                     item {
                         SettingsGroup {
-                            PreferenceCard("外观模式", Icons.Outlined.Palette, themeLabel(theme)) {
+                            PreferenceCard(
+                                "外观模式",
+                                Icons.Rounded.Palette,
+                                themeLabel(theme),
+                                modifier =
+                                    Modifier.onGloballyPositioned { coordinates ->
+                                        themeOrigin = coordinates.boundsInWindow().center
+                                    },
+                            ) {
                                 appearance = true
                             }
-                            PreferenceCard("字体", Icons.Outlined.TextFields, fontSizeLabel(style)) {
+                            PreferenceCard("字体", Icons.Rounded.TextFields, fontSizeLabel(style)) {
                                 font = true
                             }
                             PreferenceCard(
                                 "配色",
-                                Icons.Outlined.ColorLens,
+                                Icons.Rounded.ColorLens,
                                 paletteNames.getValue(normalizePalette(style.palette)),
+                                enabled = style.palette != "system",
+                                modifier = Modifier.testTag("manual-palette"),
                             ) {
                                 palette = true
                             }
+                            ConfigSwitch(
+                                "动态配色",
+                                style.palette == "system",
+                                modifier = Modifier.testTag("system-dynamic"),
+                                image = Icons.Rounded.AutoAwesome,
+                            ) {
+                                vm.dynamicPalette(it)
+                            }
                             PreferenceCard(
                                 "主币种",
-                                Icons.Outlined.CurrencyExchange,
+                                Icons.Rounded.CurrencyExchange,
                                 currencyLabel(mainCurrency),
                             ) {
                                 currencyPicker = true
@@ -105,11 +128,8 @@ fun Settings(
                     item { SettingsHeading("操作与统计") }
                     item {
                         SettingsGroup {
-                            PreferenceSwitch("灵动效果", Icons.Outlined.AutoAwesome, effects.motion) {
-                                vm.effect("motion", it)
-                            }
-                            PreferenceCard("操作反馈", Icons.Outlined.TouchApp, "") { open("操作反馈") }
-                            PreferenceCard("统计偏好", Icons.Outlined.QueryStats, "") { open("统计偏好") }
+                            PreferenceCard("操作反馈", Icons.Rounded.TouchApp, "") { open("操作反馈") }
+                            PreferenceCard("统计偏好", Icons.Rounded.QueryStats, "") { open("统计偏好") }
                         }
                     }
                 }
@@ -120,25 +140,25 @@ fun Settings(
                     item {
                         SettingsGroup {
                             TransferTools(vm)
-                            SettingsActionCard("同步", Icons.Outlined.CloudSync, { open("同步") })
+                            SettingsActionCard("同步", Icons.Rounded.CloudSync, { open("同步") })
                         }
                     }
                     item {
                         SettingsGroup {
                             SettingsActionCard(
                                 "数据保护",
-                                Icons.Outlined.VerifiedUser,
+                                Icons.Rounded.VerifiedUser,
                                 { open("数据保护") },
                             )
-                            SettingsActionCard("存储空间管理", Icons.Outlined.Storage, { open("存储空间管理") })
-                            SettingsActionCard("回收站", Icons.Outlined.DeleteOutline, { open("回收站") })
+                            SettingsActionCard("存储空间管理", Icons.Rounded.Storage, { open("存储空间管理") })
+                            SettingsActionCard("回收站", Icons.Rounded.DeleteOutline, { open("回收站") })
                         }
                     }
                     item {
                         SettingsGroup {
                             SettingsActionCard(
                                 "清空账单",
-                                Icons.Outlined.DeleteOutline,
+                                Icons.Rounded.DeleteOutline,
                                 { clear = true },
                                 danger = true,
                             )
@@ -154,7 +174,8 @@ fun Settings(
         }
     if (migrating) CategoryMigrationDialog(vm, cats) { migrating = false }
     if (font) FontDialog(vm, style) { font = false }
-    if (palette) PaletteDialog(vm, style) { palette = false }
+    LaunchedEffect(style.palette) { if (style.palette == "system") palette = false }
+    if (palette && style.palette != "system") PaletteDialog(vm, style) { palette = false }
     if (appearance)
         GlassAlertDialog(
             onDismissRequest = { appearance = false },
@@ -168,8 +189,11 @@ fun Settings(
                                     selected = theme == value,
                                     role = androidx.compose.ui.semantics.Role.RadioButton,
                                     onClick = {
-                                        vm.theme(value)
                                         appearance = false
+                                        if (value != theme) {
+                                            themeReveal?.change?.invoke(themeOrigin, value)
+                                                ?: vm.theme(value)
+                                        }
                                     },
                                 )
                                 .heightIn(min = 48.dp),
@@ -207,46 +231,12 @@ fun Settings(
             dismissButton = { TextButton(onClick = { clear = false }) { Text("取消") } },
         )
     edit?.let { c ->
-        var name by remember(c) { mutableStateOf(c.name) }
-        var key by remember(c) { mutableStateOf(c.iconKey) }
-        GlassAlertDialog(
-            onDismissRequest = { edit = null },
-            title = { Text("分类") },
-            text = {
-                Column {
-                    OutlinedTextField(name, { name = it }, label = { Text("名称") })
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(4),
-                        modifier = Modifier.heightIn(max = 300.dp).testTag("category-icon-grid"),
-                    ) {
-                        items(Repository.icons, key = { it }) { k ->
-                            IconToggleButton(checked = k == key, onCheckedChange = { key = k }) {
-                                Icon(
-                                    icon(k),
-                                    CategoryIcons.labels.getValue(k),
-                                    tint =
-                                        if (k == key) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        vm.action {
-                            vm.repository.category(c.copy(name = name, iconKey = key))
-                            edit = null
-                        }
-                    }
-                ) {
-                    Text("保存")
-                }
-            },
-            dismissButton = { TextButton(onClick = { edit = null }) { Text("取消") } },
-        )
+        CategoryEditorDialog(c, { edit = null }) { updated ->
+            vm.action {
+                vm.repository.category(updated)
+                edit = null
+            }
+        }
     }
     deleting?.let { c ->
         GlassAlertDialog(
@@ -305,35 +295,26 @@ private fun themeLabel(value: String) =
 @Composable
 fun SettingsHome(vm: LedgerViewModel, rows: List<Entry>, open: (String) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val descriptions =
-        mapOf(
-            "个性化" to "配色、字体与操作体验",
-            "分类管理" to "分类、图标与迁移",
-            "标签管理" to "分类标签与归属设置",
-            "账单管理" to "预算、统计与账单计划",
-            "数据管理" to "备份、同步与数据保护",
-            "其他设置" to "桌面快捷记账",
-            "关于" to "应用信息、更新与反馈",
-        )
     Column(
         Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 8.dp)
             .padding(bottom = LocalFloatingBottomInset.current + 72.dp)
     ) {
-        ProfileHeader(vm, rows)
+        val categories by vm.categories.collectAsState()
+        ProfileHeader(vm, rows, categories)
         val groups =
             listOf(
                 listOf(
-                    "个性化" to Icons.Outlined.Palette,
-                    "分类管理" to Icons.Outlined.Category,
-                    "标签管理" to Icons.Outlined.Sell,
+                    "个性化" to Icons.Rounded.Palette,
+                    "分类管理" to Icons.Rounded.Category,
+                    "标签管理" to Icons.Rounded.Sell,
                 ),
                 listOf(
-                    "账单管理" to Icons.AutoMirrored.Outlined.EventNote,
-                    "数据管理" to Icons.Outlined.FolderOpen,
+                    "账单管理" to Icons.AutoMirrored.Rounded.EventNote,
+                    "数据管理" to Icons.Rounded.FolderOpen,
                 ),
-                listOf("其他设置" to Icons.Outlined.MoreHoriz, "关于" to Icons.Outlined.Info),
+                listOf("其他设置" to Icons.Rounded.MoreHoriz, "关于" to Icons.Rounded.Info),
             )
         groups.forEach { group ->
             SettingsGroup(Modifier.padding(bottom = 14.dp)) {
@@ -341,23 +322,17 @@ fun SettingsHome(vm: LedgerViewModel, rows: List<Entry>, open: (String) -> Unit)
                     ListItem(
                         modifier = Modifier.fillMaxWidth().elasticClickable { open(label) },
                         headlineContent = { Text(label) },
-                        supportingContent = {
-                            Text(
-                                descriptions.getValue(label),
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        },
                         leadingContent = {
                             Icon(
                                 image,
                                 null,
-                                Modifier.size(22.dp),
-                                tint = MaterialTheme.colorScheme.primary,
+                                Modifier.size(24.dp),
+                                tint = MaterialTheme.colorScheme.onSurface,
                             )
                         },
                         trailingContent = {
                             Icon(
-                                Icons.Outlined.ChevronRight,
+                                Icons.Rounded.ChevronRight,
                                 null,
                                 Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -377,7 +352,7 @@ fun SettingsHome(vm: LedgerViewModel, rows: List<Entry>, open: (String) -> Unit)
             },
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp),
         ) {
-            Icon(Icons.Outlined.StarOutline, null, Modifier.size(18.dp))
+            Icon(Icons.Rounded.StarOutline, null, Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text("给项目 Star")
         }
@@ -385,15 +360,27 @@ fun SettingsHome(vm: LedgerViewModel, rows: List<Entry>, open: (String) -> Unit)
 }
 
 @Composable
-private fun PreferenceCard(label: String, image: ImageVector, value: String, click: () -> Unit) {
+private fun PreferenceCard(
+    label: String,
+    image: ImageVector,
+    value: String,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    click: () -> Unit,
+) {
     Surface(
-        Modifier.fillMaxWidth().elasticClickable(click),
+        modifier
+            .fillMaxWidth()
+            .alpha(if (enabled) 1f else .38f)
+            .then(
+                if (enabled) Modifier.elasticClickable(click) else Modifier.semantics { disabled() }
+            ),
         shape = settingsItemShape(),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         ListItem(
             headlineContent = { Text(label) },
-            leadingContent = { Icon(image, null, tint = MaterialTheme.colorScheme.primary) },
+            leadingContent = { Icon(image, null, tint = settingsIconColor()) },
             trailingContent = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -406,7 +393,7 @@ private fun PreferenceCard(label: String, image: ImageVector, value: String, cli
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     Icon(
-                        Icons.Outlined.ChevronRight,
+                        Icons.Rounded.ChevronRight,
                         null,
                         Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -418,36 +405,6 @@ private fun PreferenceCard(label: String, image: ImageVector, value: String, cli
                     containerColor = androidx.compose.ui.graphics.Color.Transparent
                 ),
         )
-    }
-}
-
-@Composable
-private fun PreferenceSwitch(
-    label: String,
-    image: ImageVector,
-    checked: Boolean,
-    change: (Boolean) -> Unit,
-) {
-    Surface(
-        Modifier.fillMaxWidth(),
-        shape = settingsItemShape(),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Row(
-            Modifier.toggleable(
-                    checked,
-                    role = androidx.compose.ui.semantics.Role.Switch,
-                    onValueChange = change,
-                )
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(image, null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(16.dp))
-            Text(label, Modifier.weight(1f))
-            Switch(checked, onCheckedChange = null)
-        }
     }
 }
 
@@ -476,12 +433,10 @@ fun SettingsActionCard(
                 Icon(
                     image,
                     null,
-                    tint =
-                        if (danger) MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.primary,
+                    tint = settingsIconColor(),
                 )
             },
-            trailingContent = { Icon(Icons.Outlined.ChevronRight, null) },
+            trailingContent = { Icon(Icons.Rounded.ChevronRight, null) },
             colors =
                 ListItemDefaults.colors(
                     containerColor = androidx.compose.ui.graphics.Color.Transparent

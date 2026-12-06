@@ -16,7 +16,7 @@ import java.time.LocalDate
 data class TagTotal(val name: String, val count: Int, val amount: Long)
 
 /** One bill contributes once to each of its distinct historical tag names. */
-fun tagTotals(rows: List<Entry>): List<TagTotal> {
+fun tagTotals(rows: List<Entry>, categories: List<Category> = emptyList()): List<TagTotal> {
     require(rows.map { it.currencyCode }.distinct().size <= 1) { "不同币种不能合计" }
     require(rows.map { it.type }.distinct().size <= 1) { "收入与支出须分别统计" }
     val grouped = linkedMapOf<String, MutableList<Entry>>()
@@ -30,7 +30,9 @@ fun tagTotals(rows: List<Entry>): List<TagTotal> {
             TagTotal(
                 name,
                 entries.size,
-                entries.fold(0L) { sum, entry -> Math.addExact(sum, entry.amount) },
+                statisticsEntries(entries, categories).fold(0L) { sum, entry ->
+                    Math.addExact(sum, entry.amount)
+                },
             )
         }
         .sortedWith(compareByDescending<TagTotal> { it.amount }.thenBy { it.name })
@@ -58,8 +60,12 @@ fun TagInsightsPage(rows: List<Entry>, cats: List<Category>, back: () -> Unit) {
         remember(monthRows, currency) { monthRows.filter { it.currencyCode == currency } }
     val tagged = remember(filtered) { filtered.filter { TagCatalog.names(it.tags).isNotEmpty() } }
     val summary =
-        remember(tagged) { tagged.fold(0L) { sum, entry -> Math.addExact(sum, entry.amount) } }
-    val totals = remember(filtered) { tagTotals(filtered) }
+        remember(tagged, cats) {
+            statisticsEntries(tagged, cats).fold(0L) { sum, entry ->
+                Math.addExact(sum, entry.amount)
+            }
+        }
+    val totals = remember(filtered, cats) { tagTotals(filtered, cats) }
     Column(Modifier.fillMaxSize()) {
         FeatureHeader("标签统计", back)
         LazyColumn(
@@ -117,7 +123,13 @@ fun TagInsightsPage(rows: List<Entry>, cats: List<Category>, back: () -> Unit) {
                     }
             }
             item {
-                Card(Modifier.fillMaxWidth()) {
+                Card(
+                    Modifier.fillMaxWidth(),
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer
+                        ),
+                ) {
                     Column(
                         Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -130,7 +142,7 @@ fun TagInsightsPage(rows: List<Entry>, cats: List<Category>, back: () -> Unit) {
                             "${currencyLabel(currency)} ${displayMoney(summary, currency)}",
                             style = MaterialTheme.typography.headlineSmall,
                         )
-                        Text("汇总中每笔账单只计算一次。", style = MaterialTheme.typography.bodySmall)
+                        Text("汇总中每笔账单只计算一次，金额遵循分类统计设置。", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

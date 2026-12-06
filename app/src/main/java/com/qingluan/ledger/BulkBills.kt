@@ -3,7 +3,7 @@ package com.qingluan.ledger
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,10 +23,9 @@ suspend fun editBills(
     repository.db.withTransaction {
         val entries = repository.dao.allEntries().filter { it.id in ids }
         require(entries.size == ids.size) { "账单已变化，请重新选择" }
-        val target =
-            category?.let { id ->
-                repository.dao.allCategories().find { it.id == id } ?: error("分类不存在")
-            }
+        val target = category?.let { id ->
+            repository.dao.allCategories().find { it.id == id } ?: error("分类不存在")
+        }
         require(target == null || entries.all { it.type == target.type }) { "批量分类只支持相同收支类型" }
         entries.forEach { e ->
             val next =

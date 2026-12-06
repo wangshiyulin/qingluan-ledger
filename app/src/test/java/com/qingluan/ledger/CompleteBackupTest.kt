@@ -73,7 +73,7 @@ class CompleteBackupTest {
             it[BudgetRules.key] = budgets
         }
         val raw = manager.export()
-        assertEquals(11, JSONObject(raw).getInt("formatVersion"))
+        assertEquals(13, JSONObject(raw).getInt("formatVersion"))
         val image = File(context.filesDir, "avatar.jpg").readBytes()
         repo.dao.clear()
         context.preferences.updateData { emptyPreferences() }
@@ -86,7 +86,11 @@ class CompleteBackupTest {
         assertEquals(BudgetRules.decode(budgets), BudgetRules.decode(prefs[BudgetRules.key]!!))
         assertEquals("备份测试", prefs[stringPreferencesKey("nickname")])
         assertEquals("dark", prefs[stringPreferencesKey("theme")])
-        assertEquals("large", prefs[stringPreferencesKey("fontSize")])
+        assertEquals("custom", prefs[stringPreferencesKey("fontSize")])
+        assertEquals(
+            115,
+            prefs[androidx.datastore.preferences.core.intPreferencesKey("customFontPercent")],
+        )
         assertEquals("serif", prefs[stringPreferencesKey("fontFamily")])
         assertEquals("ocean", prefs[stringPreferencesKey("palette")])
         assertEquals(true, prefs[booleanPreferencesKey("pureBlack")])
@@ -97,7 +101,9 @@ class CompleteBackupTest {
 
     @Test
     fun legacyBackupsKeepCurrentPersonalization() = runBlocking {
-        context.preferences.edit { it[TagCatalog.key] = TagCatalog.encode(listOf(ManagedTag(categoryId = 1, name = "旧模板"))) }
+        context.preferences.edit {
+            it[TagCatalog.key] = TagCatalog.encode(listOf(ManagedTag(categoryId = 1, name = "旧模板")))
+        }
         val raw = repo.backup()
         val image = File(context.filesDir, "avatar.jpg").readBytes()
         repo.dao.clear()
@@ -139,5 +145,37 @@ class CompleteBackupTest {
         assertEquals("备份测试", context.preferences.data.first()[stringPreferencesKey("nickname")])
         assertTrue(File(context.filesDir, "avatar.jpg").exists())
         assertFalse(File(context.filesDir, "restore-journal.json").exists())
+    }
+
+    @Test
+    fun categoryStatisticsSurviveCompleteRestoreAndLegacyCompleteBackupDefaults() = runBlocking {
+        val category = repo.dao.allCategories().first { it.type == "EXPENSE" }
+        repo.category(category.copy(excludeStats = true))
+        val raw = manager.export()
+        assertTrue(
+            CompleteBackup.decode(raw).categories.single { it.id == category.id }.excludeStats
+        )
+        repo.category(category.copy(excludeStats = false))
+        manager.restore(raw)
+        assertTrue(repo.dao.allCategories().single { it.id == category.id }.excludeStats)
+        assertEquals(1, repo.dao.allEntries().size)
+        val legacy = JSONObject(raw).put("formatVersion", 11)
+        val categories = legacy.getJSONArray("categories")
+        for (i in 0 until categories.length()) categories.getJSONObject(i).remove("excludeStats")
+        manager.restore(legacy.toString())
+        assertTrue(repo.dao.allCategories().none { it.excludeStats })
+    }
+
+    @Test
+    fun colorsSurviveCompleteOverwriteRestore() = runBlocking {
+        val category = repo.dao.allCategories().first { it.type == "EXPENSE" }
+        repo.category(category.copy(colorKey = "coral", excludeStats = true))
+        val raw = manager.export()
+        repo.category(category.copy(colorKey = "green", excludeStats = false))
+        manager.restore(raw)
+        val restored = repo.dao.allCategories().single { it.id == category.id }
+        assertEquals("coral", restored.colorKey)
+        assertTrue(restored.excludeStats)
+        assertEquals(1, repo.dao.allEntries().size)
     }
 }

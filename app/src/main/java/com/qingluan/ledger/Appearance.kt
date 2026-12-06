@@ -44,7 +44,7 @@ internal fun normalizePalette(key: String): String =
 val fontSizes = linkedMapOf("system" to "跟随系统", "custom" to "自定义")
 
 data class AppAppearance(
-    val palette: String = "system",
+    val palette: String = "jade",
     val pureBlack: Boolean = false,
     val fontSize: String = "system",
     val customFontPercent: Int = 100,
@@ -71,7 +71,7 @@ fun appearanceFromPreferences(
 ): AppAppearance {
     val palette =
         normalizePalette(
-            prefs[androidx.datastore.preferences.core.stringPreferencesKey("palette")] ?: "system"
+            prefs[androidx.datastore.preferences.core.stringPreferencesKey("palette")] ?: "jade"
         )
     val font =
         prefs[androidx.datastore.preferences.core.stringPreferencesKey("fontSize")].takeIf {
@@ -80,7 +80,8 @@ fun appearanceFromPreferences(
     val (mode, percent) =
         normalizeFontSize(
             font,
-            prefs[androidx.datastore.preferences.core.intPreferencesKey("customFontPercent")] ?: 100,
+            prefs[androidx.datastore.preferences.core.intPreferencesKey("customFontPercent")]
+                ?: 100,
         )
     val family =
         prefs[androidx.datastore.preferences.core.stringPreferencesKey("fontFamily")]?.takeIf {
@@ -102,10 +103,6 @@ fun appearanceFromPreferences(
 
 val LocalAppearance = staticCompositionLocalOf { AppAppearance() }
 internal val LocalDarkAppearance = staticCompositionLocalOf { false }
-
-fun paletteColor(key: String): Color =
-    (LedgerPalette.entries.firstOrNull { it.key == normalizePalette(key) } ?: LedgerPalette.Jade)
-        .seed
 
 internal fun dynamicBackdrop(colors: ColorScheme, dark: Boolean): ColorScheme =
     if (!dark) colors
@@ -133,49 +130,77 @@ internal fun ledgerColorScheme(key: String, dark: Boolean): ColorScheme {
     val surface = if (dark) Color(0xFF101416) else Color(0xFFF8FAFC)
     val container = if (dark) lerp(Color(0xFF20242B), seed, .16f) else lerp(Color.White, seed, .13f)
     val base = if (dark) darkColorScheme() else lightColorScheme()
-    return base.copy(
-        primary = primary,
-        onPrimary = if (dark) Color(0xFF111820) else Color.White,
-        primaryContainer = container,
-        onPrimaryContainer =
-            if (dark) lerp(Color.White, primary, .16f) else lerp(Color(0xFF151B22), seed, .28f),
-        secondary = if (dark) Color(0xFFC0C8D4) else Color(0xFF58616F),
-        onSecondary = if (dark) Color(0xFF26303D) else Color.White,
-        secondaryContainer = container,
-        onSecondaryContainer = if (dark) Color(0xFFE4E9F3) else Color(0xFF273442),
-        tertiary = if (dark) Color(0xFFB5C8FF) else Color(0xFF435CA9),
-        onTertiary = if (dark) Color(0xFF102655) else Color.White,
-        tertiaryContainer = if (dark) Color(0xFF293C67) else Color(0xFFDEE6FF),
-        onTertiaryContainer = if (dark) Color(0xFFE0E8FF) else Color(0xFF172A58),
-        background = surface,
-        onBackground = if (dark) Color(0xFFE7EAF0) else Color(0xFF1A1D24),
-        surface = surface,
-        onSurface = if (dark) Color(0xFFE7EAF0) else Color(0xFF1A1D24),
-        onSurfaceVariant = if (dark) Color(0xFFC0C6D1) else Color(0xFF535C69),
-        surfaceDim = if (dark) tone(0xFF0D1015) else tone(0xFFDFE2E9),
-        surfaceBright = if (dark) tone(0xFF353B45) else surface,
-        surfaceContainerLowest = if (dark) tone(0xFF0B0E12) else Color.White,
-        surfaceContainerLow = if (dark) Color(0xFF23292B) else Color(0xFFEDF1F2),
-        surfaceContainer = if (dark) tone(0xFF21262F) else tone(0xFFEDF0F6),
-        surfaceContainerHigh = if (dark) tone(0xFF292F39) else tone(0xFFE7EBF2),
-        surfaceContainerHighest = if (dark) tone(0xFF343C47) else tone(0xFFE1E6EF),
-        outline = if (dark) Color(0xFF65707F) else Color(0xFFA8B0BD),
-        outlineVariant = if (dark) tone(0xFF3D4653) else tone(0xFFD6DDE6),
-    )
+    val colors =
+        base.copy(
+            primary = primary,
+            onPrimary = if (dark) Color(0xFF111820) else Color.White,
+            primaryContainer = container,
+            onPrimaryContainer =
+                if (dark) lerp(Color.White, primary, .16f) else lerp(Color(0xFF151B22), seed, .28f),
+            secondary = if (dark) Color(0xFFC0C8D4) else Color(0xFF58616F),
+            onSecondary = if (dark) Color(0xFF26303D) else Color.White,
+            secondaryContainer = container,
+            onSecondaryContainer = if (dark) Color(0xFFE4E9F3) else Color(0xFF273442),
+            tertiary = if (dark) Color(0xFFB5C8FF) else Color(0xFF435CA9),
+            onTertiary = if (dark) Color(0xFF102655) else Color.White,
+            tertiaryContainer = if (dark) Color(0xFF293C67) else Color(0xFFDEE6FF),
+            onTertiaryContainer = if (dark) Color(0xFFE0E8FF) else Color(0xFF172A58),
+            background = surface,
+            onBackground = if (dark) Color(0xFFE7EAF0) else Color(0xFF1A1D24),
+            surface = surface,
+            onSurface = if (dark) Color(0xFFE7EAF0) else Color(0xFF1A1D24),
+            onSurfaceVariant = if (dark) Color(0xFFC0C6D1) else Color(0xFF535C69),
+            surfaceDim = if (dark) tone(0xFF0D1015) else tone(0xFFDFE2E9),
+            surfaceBright = if (dark) tone(0xFF353B45) else surface,
+            surfaceContainerLowest = if (dark) tone(0xFF0B0E12) else Color.White,
+            surfaceContainerLow = if (dark) Color(0xFF23292B) else Color(0xFFEDF1F2),
+            surfaceContainer = if (dark) tone(0xFF21262F) else tone(0xFFEDF0F6),
+            surfaceContainerHigh = if (dark) tone(0xFF292F39) else tone(0xFFE7EBF2),
+            surfaceContainerHighest = if (dark) tone(0xFF343C47) else tone(0xFFE1E6EF),
+            outline = if (dark) Color(0xFF65707F) else Color(0xFFA8B0BD),
+            outlineVariant = if (dark) tone(0xFF3D4653) else tone(0xFFD6DDE6),
+        )
+    val themed =
+        if (palette != LedgerPalette.Iris) colors
+        else
+            colors.copy(
+                secondary = if (dark) Color(0xFFFFB0C9) else Color(0xFF8F4A62),
+                onSecondary = if (dark) Color(0xFF552035) else Color.White,
+                secondaryContainer = if (dark) Color(0xFF723349) else Color(0xFFFFD9E4),
+                onSecondaryContainer = if (dark) Color(0xFFFFD9E4) else Color(0xFF32101E),
+                tertiary = if (dark) Color(0xFF84D6C3) else Color(0xFF006B5E),
+                onTertiary = if (dark) Color(0xFF00382F) else Color.White,
+                tertiaryContainer = if (dark) Color(0xFF005145) else Color(0xFF9FF2DE),
+                onTertiaryContainer = if (dark) Color(0xFF9FF2DE) else Color(0xFF00201A),
+            )
+    return neutralControlScheme(themed)
 }
+
+/** M3 controls share neutral surfaces, including widgets that use container roles internally. */
+internal fun neutralControlScheme(scheme: ColorScheme): ColorScheme =
+    scheme.copy(
+        primaryContainer = scheme.surfaceContainerHighest,
+        onPrimaryContainer = scheme.onSurface,
+        secondaryContainer = scheme.surfaceContainerHighest,
+        onSecondaryContainer = scheme.onSurface,
+        tertiaryContainer = scheme.surfaceContainerHighest,
+        onTertiaryContainer = scheme.onSurface,
+        onSurfaceVariant = scheme.onSurface,
+    )
 
 @Composable
 fun appearanceColors(context: Context, dark: Boolean, appearance: AppAppearance): ColorScheme {
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     return remember(context, dark, appearance.palette, appearance.pureBlack, configuration) {
         val key = normalizePalette(appearance.palette)
-        val scheme =
+        val source =
             if (key == "system")
                 dynamicBackdrop(
                     if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context),
                     dark,
                 )
             else ledgerColorScheme(key, dark)
+        val scheme = neutralControlScheme(source)
         if (dark && appearance.pureBlack)
             scheme.copy(background = Color.Black, surface = Color.Black, surfaceDim = Color.Black)
         else scheme

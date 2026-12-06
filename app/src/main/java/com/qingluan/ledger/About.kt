@@ -8,8 +8,8 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Article
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.rounded.Article
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -104,7 +104,7 @@ fun AboutPage(vm: LedgerViewModel, page: String, back: () -> Unit, open: (String
             PageBackButton(back)
             Text(page, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             if (page == "运行日志")
-                IconButton(onClick = { refresh++ }) { Icon(Icons.Outlined.Refresh, "刷新日志") }
+                IconButton(onClick = { refresh++ }) { Icon(Icons.Rounded.Refresh, "刷新日志") }
         }
         Column(
             Modifier.weight(1f)
@@ -138,9 +138,9 @@ fun AboutPage(vm: LedgerViewModel, page: String, back: () -> Unit, open: (String
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         listOf(
-                                Triple("官网", Icons.Outlined.Language, AboutLinks.website),
-                                Triple("GitHub", Icons.Outlined.Code, AboutLinks.github),
-                                Triple("博客", Icons.AutoMirrored.Outlined.Article, AboutLinks.blog),
+                                Triple("官网", Icons.Rounded.Language, AboutLinks.website),
+                                Triple("GitHub", Icons.Rounded.Code, AboutLinks.github),
+                                Triple("博客", Icons.AutoMirrored.Rounded.Article, AboutLinks.blog),
                             )
                             .forEach { (label, image, url) ->
                                 Surface(
@@ -158,7 +158,7 @@ fun AboutPage(vm: LedgerViewModel, page: String, back: () -> Unit, open: (String
                                             image,
                                             null,
                                             Modifier.size(25.dp),
-                                            tint = MaterialTheme.colorScheme.primary,
+                                            tint = settingsIconColor(),
                                         )
                                         Text(label, style = MaterialTheme.typography.labelLarge)
                                         if (url.isBlank())
@@ -173,23 +173,27 @@ fun AboutPage(vm: LedgerViewModel, page: String, back: () -> Unit, open: (String
                     }
                     Spacer(Modifier.height(6.dp))
                     SettingsGroup {
-                        AboutRow("检测更新", Icons.Outlined.SystemUpdate, null) {
+                        AboutRow("检测更新", Icons.Rounded.SystemUpdate, null) {
                             updateOpen = true
                             updater.check()
                         }
                         AboutRow(
                             "问题反馈",
-                            Icons.Outlined.Feedback,
+                            Icons.Rounded.Feedback,
                             "反馈地址待配置".takeIf { AboutLinks.feedback.isBlank() },
                         ) {
                             link(AboutLinks.feedback, "反馈地址待配置")
                         }
-                        AboutRow("更新日志", Icons.Outlined.History) { open("更新日志") }
-                        AboutRow("运行日志", Icons.Outlined.BugReport) { open("运行日志") }
-                        AboutRow("开源许可", Icons.Outlined.Description) { open("开源许可") }
+                        AboutRow("更新日志", Icons.Rounded.History) { open("更新日志") }
+                        AboutRow("运行日志", Icons.Rounded.BugReport) { open("运行日志") }
+                        AboutRow("开源许可", Icons.Rounded.Description) { open("开源许可") }
                     }
                 }
                 "更新日志" -> {
+                    Changelog(
+                        "1.1.6",
+                        "支出分类可排除统计并自选背景颜色，支持112种图标；收支同屏，搜索布局简化；统一功能按钮和文字配色，移除我的图标底座；提示3秒自动消失；保留形状过渡、圆形揭示和紧凑底栏。",
+                    )
                     Changelog(
                         "1.1.5",
                         "进一步缩短分类行距，币种图标仅跟随代码而不跟随¥；记账按钮去除外圈并放大；分期表单统一卡片布局；币种显示国旗；增强日历选中对比；紧凑年报大额支出；验证WebDAV/S3同步流程并清理代码。",
@@ -307,8 +311,8 @@ private fun AboutRow(
         ListItem(
             headlineContent = { Text(label) },
             supportingContent = subtitle?.let { { Text(it) } },
-            leadingContent = { Icon(image, null, tint = MaterialTheme.colorScheme.primary) },
-            trailingContent = { Icon(Icons.Outlined.ChevronRight, null) },
+            leadingContent = { Icon(image, null, tint = settingsIconColor()) },
+            trailingContent = { Icon(Icons.Rounded.ChevronRight, null) },
             colors =
                 ListItemDefaults.colors(
                     containerColor = androidx.compose.ui.graphics.Color.Transparent
@@ -327,7 +331,7 @@ private fun Changelog(version: String, changes: String) {
             Text(
                 version,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(changes, style = MaterialTheme.typography.bodyMedium)
         }

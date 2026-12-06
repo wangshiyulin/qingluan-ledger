@@ -1,11 +1,12 @@
 package com.qingluan.ledger
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.automirrored.outlined.TrendingUp
-import androidx.compose.material.icons.automirrored.outlined.DirectionsBike
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
+import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /** AndroidX Material Icons, Apache-2.0. Keys are stable database/backup identifiers. */
@@ -52,49 +53,193 @@ object CategoryIcons {
             "savings" to "储蓄",
             "rent" to "租房",
             "delivery" to "快递",
+            "fuel" to "加油",
+            "parking" to "停车",
+            "taxi" to "出租车",
+            "subway" to "地铁",
+            "boat" to "船舶",
+            "motorcycle" to "摩托车",
+            "toll" to "通行费",
+            "traffic" to "交通信号",
+            "ramen" to "面食",
+            "bakery" to "烘焙",
+            "dessert" to "甜品",
+            "drinks" to "饮品酒水",
+            "fast_food" to "快餐",
+            "takeout" to "外卖",
+            "movie" to "电影",
+            "game" to "游戏",
+            "headphones" to "耳机",
+            "tv" to "电视",
+            "theater" to "演出",
+            "ticket" to "门票",
+            "fitness" to "健身",
+            "swim" to "游泳",
+            "hike" to "徒步",
+            "run" to "跑步",
+            "football" to "足球",
+            "tennis" to "网球",
+            "medical" to "医院",
+            "pharmacy" to "药品",
+            "medical_services" to "医疗服务",
+            "vaccines" to "疫苗",
+            "sick" to "就诊",
+            "accessibility" to "无障碍",
+            "elder" to "养老",
+            "school" to "学校",
+            "science" to "科研",
+            "calculate" to "计算学习",
+            "stationery" to "文具",
+            "library" to "图书馆",
+            "luggage" to "行李",
+            "beach" to "海滩",
+            "camp" to "露营",
+            "language" to "语言",
+            "passport" to "出境",
+            "flight_takeoff" to "航班",
+            "baby" to "婴儿车",
+            "toys" to "玩具",
+            "baby_care" to "儿童用品",
+            "laundry" to "洗衣",
+            "cleaning" to "清洁",
+            "furniture" to "家具",
+            "kitchen" to "厨房",
+            "electric" to "电器",
+            "internet" to "网络",
+            "cloud" to "云服务",
+            "subscription" to "订阅",
+            "membership" to "会员",
+            "discount" to "优惠",
+            "credit_card" to "信用卡",
+            "repayment" to "还款",
+            "loan" to "贷款",
+            "donation" to "捐赠",
+            "celebration" to "庆祝",
+            "wedding" to "婚礼",
+            "flowers" to "鲜花",
+            "jewelry" to "珠宝",
+            "watch" to "手表",
+            "accounting" to "票据",
+            "security" to "安全",
+            "emergency" to "急救",
+            "market" to "商店",
+            "plumbing" to "管道维修",
+            "recycle" to "回收",
         )
 
     fun vector(key: String): ImageVector =
         when (key) {
-            "food" -> Icons.Outlined.Restaurant
-            "bag" -> Icons.Outlined.ShoppingBag
-            "car" -> Icons.Outlined.DirectionsCar
-            "home" -> Icons.Outlined.Home
-            "health" -> Icons.Outlined.FavoriteBorder
-            "fun" -> Icons.Outlined.MusicNote
-            "travel" -> Icons.Outlined.Flight
-            "book" -> Icons.AutoMirrored.Outlined.MenuBook
-            "gift" -> Icons.Outlined.CardGiftcard
-            "work" -> Icons.Outlined.WorkOutline
-            "money" -> Icons.Outlined.Payments
-            "coffee" -> Icons.Outlined.LocalCafe
-            "groceries" -> Icons.Outlined.LocalGroceryStore
-            "clothes" -> Icons.Outlined.Checkroom
-            "phone" -> Icons.Outlined.PhoneAndroid
-            "power" -> Icons.Outlined.Bolt
-            "water" -> Icons.Outlined.WaterDrop
-            "sports" -> Icons.Outlined.SportsBasketball
-            "pet" -> Icons.Outlined.Pets
-            "child" -> Icons.Outlined.ChildCare
-            "beauty" -> Icons.Outlined.Face
-            "tools" -> Icons.Outlined.Build
-            "insurance" -> Icons.Outlined.Shield
-            "tax" -> Icons.AutoMirrored.Outlined.ReceiptLong
-            "stock" -> Icons.AutoMirrored.Outlined.TrendingUp
-            "refund" -> Icons.Outlined.Replay
-            "salary" -> Icons.Outlined.Badge
-            "bank" -> Icons.Outlined.AccountBalance
-            "hotel" -> Icons.Outlined.Hotel
-            "train" -> Icons.Outlined.Train
-            "bike" -> Icons.AutoMirrored.Outlined.DirectionsBike
-            "bus" -> Icons.Outlined.DirectionsBus
-            "camera" -> Icons.Outlined.PhotoCamera
-            "computer" -> Icons.Outlined.Computer
-            "garden" -> Icons.Outlined.Park
-            "wallet" -> Icons.Outlined.AccountBalanceWallet
-            "savings" -> Icons.Outlined.Savings
-            "rent" -> Icons.Outlined.Apartment
-            "delivery" -> Icons.Outlined.LocalShipping
-            else -> Icons.Outlined.Category
+            "food" -> Icons.Rounded.Restaurant
+            "bag" -> Icons.Rounded.ShoppingBag
+            "car" -> Icons.Rounded.DirectionsCar
+            "home" -> Icons.Rounded.Home
+            "health" -> Icons.Rounded.FavoriteBorder
+            "fun" -> Icons.Rounded.MusicNote
+            "travel" -> Icons.Rounded.Flight
+            "book" -> Icons.AutoMirrored.Rounded.MenuBook
+            "gift" -> Icons.Rounded.CardGiftcard
+            "work" -> Icons.Rounded.WorkOutline
+            "money" -> Icons.Rounded.Payments
+            "coffee" -> Icons.Rounded.LocalCafe
+            "groceries" -> Icons.Rounded.LocalGroceryStore
+            "clothes" -> Icons.Rounded.Checkroom
+            "phone" -> Icons.Rounded.PhoneAndroid
+            "power" -> Icons.Rounded.Bolt
+            "water" -> Icons.Rounded.WaterDrop
+            "sports" -> Icons.Rounded.SportsBasketball
+            "pet" -> Icons.Rounded.Pets
+            "child" -> Icons.Rounded.ChildCare
+            "beauty" -> Icons.Rounded.Face
+            "tools" -> Icons.Rounded.Build
+            "insurance" -> Icons.Rounded.Shield
+            "tax" -> Icons.AutoMirrored.Rounded.ReceiptLong
+            "stock" -> Icons.AutoMirrored.Rounded.TrendingUp
+            "refund" -> Icons.Rounded.Replay
+            "salary" -> Icons.Rounded.Badge
+            "bank" -> Icons.Rounded.AccountBalance
+            "hotel" -> Icons.Rounded.Hotel
+            "train" -> Icons.Rounded.Train
+            "bike" -> Icons.AutoMirrored.Rounded.DirectionsBike
+            "bus" -> Icons.Rounded.DirectionsBus
+            "camera" -> Icons.Rounded.PhotoCamera
+            "computer" -> Icons.Rounded.Computer
+            "garden" -> Icons.Rounded.Park
+            "wallet" -> Icons.Rounded.AccountBalanceWallet
+            "savings" -> Icons.Rounded.Savings
+            "rent" -> Icons.Rounded.Apartment
+            "delivery" -> Icons.Rounded.LocalShipping
+            "fuel" -> Icons.Rounded.LocalGasStation
+            "parking" -> Icons.Rounded.LocalParking
+            "taxi" -> Icons.Rounded.LocalTaxi
+            "subway" -> Icons.Rounded.Subway
+            "boat" -> Icons.Rounded.DirectionsBoat
+            "motorcycle" -> Icons.Rounded.TwoWheeler
+            "toll" -> Icons.Rounded.Toll
+            "traffic" -> Icons.Rounded.Traffic
+            "ramen" -> Icons.Rounded.RamenDining
+            "bakery" -> Icons.Rounded.BakeryDining
+            "dessert" -> Icons.Rounded.Icecream
+            "drinks" -> Icons.Rounded.LocalBar
+            "fast_food" -> Icons.Rounded.Fastfood
+            "takeout" -> Icons.Rounded.TakeoutDining
+            "movie" -> Icons.Rounded.LocalMovies
+            "game" -> Icons.Rounded.SportsEsports
+            "headphones" -> Icons.Rounded.Headphones
+            "tv" -> Icons.Rounded.Tv
+            "theater" -> Icons.Rounded.TheaterComedy
+            "ticket" -> Icons.Rounded.ConfirmationNumber
+            "fitness" -> Icons.Rounded.FitnessCenter
+            "swim" -> Icons.Rounded.Pool
+            "hike" -> Icons.Rounded.Hiking
+            "run" -> Icons.AutoMirrored.Rounded.DirectionsRun
+            "football" -> Icons.Rounded.SportsSoccer
+            "tennis" -> Icons.Rounded.SportsTennis
+            "medical" -> Icons.Rounded.LocalHospital
+            "pharmacy" -> Icons.Rounded.LocalPharmacy
+            "medical_services" -> Icons.Rounded.MedicalServices
+            "vaccines" -> Icons.Rounded.Vaccines
+            "sick" -> Icons.Rounded.Sick
+            "accessibility" -> Icons.Rounded.AccessibilityNew
+            "elder" -> Icons.Rounded.Elderly
+            "school" -> Icons.Rounded.School
+            "science" -> Icons.Rounded.Science
+            "calculate" -> Icons.Rounded.Calculate
+            "stationery" -> Icons.Rounded.EditNote
+            "library" -> Icons.Rounded.LocalLibrary
+            "luggage" -> Icons.Rounded.Luggage
+            "beach" -> Icons.Rounded.BeachAccess
+            "camp" -> Icons.Rounded.Cabin
+            "language" -> Icons.Rounded.Translate
+            "passport" -> Icons.Rounded.Public
+            "flight_takeoff" -> Icons.Rounded.FlightTakeoff
+            "baby" -> Icons.Rounded.Stroller
+            "toys" -> Icons.Rounded.Toys
+            "baby_care" -> Icons.Rounded.ChildFriendly
+            "laundry" -> Icons.Rounded.LocalLaundryService
+            "cleaning" -> Icons.Rounded.CleaningServices
+            "furniture" -> Icons.Rounded.Chair
+            "kitchen" -> Icons.Rounded.Kitchen
+            "electric" -> Icons.Rounded.ElectricBolt
+            "internet" -> Icons.Rounded.Wifi
+            "cloud" -> Icons.Rounded.Cloud
+            "subscription" -> Icons.Rounded.Subscriptions
+            "membership" -> Icons.Rounded.CardMembership
+            "discount" -> Icons.Rounded.LocalOffer
+            "credit_card" -> Icons.Rounded.CreditCard
+            "repayment" -> Icons.Rounded.CreditScore
+            "loan" -> Icons.Rounded.RequestQuote
+            "donation" -> Icons.Rounded.VolunteerActivism
+            "celebration" -> Icons.Rounded.Celebration
+            "wedding" -> Icons.Rounded.Favorite
+            "flowers" -> Icons.Rounded.LocalFlorist
+            "jewelry" -> Icons.Rounded.Diamond
+            "watch" -> Icons.Rounded.Watch
+            "accounting" -> Icons.Rounded.Receipt
+            "security" -> Icons.Rounded.Lock
+            "emergency" -> Icons.Rounded.Emergency
+            "market" -> Icons.Rounded.Storefront
+            "plumbing" -> Icons.Rounded.Plumbing
+            "recycle" -> Icons.Rounded.Recycling
+            else -> Icons.Rounded.Category
         }
 }

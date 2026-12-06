@@ -4,6 +4,25 @@ import androidx.room.*
 import java.math.BigDecimal
 import java.time.*
 
+object CategoryColorKeys {
+    val labels =
+        linkedMapOf(
+            "auto" to "跟随配色",
+            "rose" to "玫瑰",
+            "coral" to "珊瑚",
+            "orange" to "橙色",
+            "amber" to "琥珀",
+            "lime" to "青柠",
+            "green" to "绿色",
+            "teal" to "青绿",
+            "cyan" to "青色",
+            "blue" to "蓝色",
+            "indigo" to "靛蓝",
+            "purple" to "紫色",
+            "pink" to "粉色",
+        )
+}
+
 @Entity(tableName = "categories")
 data class Category(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -12,6 +31,8 @@ data class Category(
     val iconKey: String = "circle",
     val sortOrder: Int = 0,
     val isDefault: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val excludeStats: Boolean = false,
+    @ColumnInfo(defaultValue = "'auto'") val colorKey: String = "auto",
 )
 
 @Entity(
@@ -61,6 +82,17 @@ data class Totals(val income: Long, val expense: Long) {
     val balance
         get() = income - expense
 }
+
+/** Category settings apply to historical amounts; missing categories retain their bills. */
+fun statisticsEntries(rows: List<Entry>, categories: List<Category>): List<Entry> {
+    val excluded =
+        categories.filter { it.type == "EXPENSE" && it.excludeStats }.mapTo(hashSetOf()) { it.id }
+    if (excluded.isEmpty()) return rows
+    return rows.filter { it.type != "EXPENSE" || it.categoryId !in excluded }
+}
+
+fun totals(rows: List<Entry>, categories: List<Category>): Totals =
+    totals(statisticsEntries(rows, categories))
 
 fun totals(rows: List<Entry>): Totals {
     var code: String? = null
@@ -148,11 +180,11 @@ fun currencyGroups(rows: List<Entry>, emptyCurrency: String = "CNY"): Map<String
 
 data class ProfileStats(val days: Int, val count: Int, val balances: Map<String, Long>)
 
-fun profileStats(rows: List<Entry>) =
+fun profileStats(rows: List<Entry>, categories: List<Category> = emptyList()) =
     ProfileStats(
         rows.map { it.date() }.distinct().size,
         rows.size,
-        currencyGroups(rows).mapValues { (_, entries) -> totals(entries).balance },
+        currencyGroups(rows).mapValues { (_, entries) -> totals(entries, categories).balance },
     )
 
 fun resolveEntryTime(
@@ -173,17 +205,16 @@ fun resolveEntryTime(
 fun recordedDayMean(amount: Long, rows: List<Entry>): Long =
     dailyMean(amount, rows.map { it.date() }.distinct().size.toLong())
 
-fun entrySubtitle(entry: Entry, display: Experience): String =
-    buildList {
-            if (display.showTime)
-                add(
-                    java.time.Instant.ofEpochMilli(entry.occurredAt)
-                        .atZone(java.time.ZoneId.systemDefault())
-                        .toLocalTime()
-                        .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
-                )
-            if (display.showNote && entry.note.isNotBlank()) add(entry.note)
-            if (display.showTags && entry.tags.isNotBlank()) add(entry.tags)
-            if (entry.receipt.isNotBlank()) add("票据")
-        }
-        .joinToString(" · ")
+fun entrySubtitle(entry: Entry, display: Experience): String = buildList {
+    if (display.showTime)
+        add(
+            java.time.Instant.ofEpochMilli(entry.occurredAt)
+                .atZone(java.time.ZoneId.systemDefault())
+                .toLocalTime()
+                .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+        )
+    if (display.showNote && entry.note.isNotBlank()) add(entry.note)
+    if (display.showTags && entry.tags.isNotBlank()) add(entry.tags)
+    if (entry.receipt.isNotBlank()) add("票据")
+}
+    .joinToString(" · ")

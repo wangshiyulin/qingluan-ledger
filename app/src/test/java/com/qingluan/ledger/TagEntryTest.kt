@@ -44,7 +44,6 @@ class TagEntryTest {
                             LocalDate.now(),
                             cats,
                             false,
-                            onCancel = {},
                             onManage = {},
                             save = { saved = it },
                         )
@@ -55,7 +54,8 @@ class TagEntryTest {
         compose.onNodeWithText("测试分类").performClick()
         compose.onNodeWithContentDescription("选择票据").assertExists()
         val tagBounds = compose.onNodeWithText("选择标签").fetchSemanticsNode().boundsInRoot
-        val receiptBounds = compose.onNodeWithContentDescription("选择票据").fetchSemanticsNode().boundsInRoot
+        val receiptBounds =
+            compose.onNodeWithContentDescription("选择票据").fetchSemanticsNode().boundsInRoot
         assertEquals(tagBounds.center.y, receiptBounds.center.y, 1f)
         compose.onNodeWithText("管理标签").assertDoesNotExist()
         compose.onNodeWithText("选择标签").performClick()

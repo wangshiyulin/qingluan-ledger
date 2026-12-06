@@ -14,7 +14,7 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android"); id(
 android {
  namespace = "com.qingluan.ledger"
  compileSdk { version = release(37) { minorApiLevel = 2 } }
- defaultConfig { applicationId = "com.qingluan.ledger"; minSdk = 35; targetSdk = 35; versionCode = 115; versionName = "1.1.5"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+ defaultConfig { applicationId = "com.qingluan.ledger"; minSdk = 35; targetSdk = 35; versionCode = 116; versionName = "1.1.6"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
  buildTypes {
   getByName("release") {
    isMinifyEnabled = true

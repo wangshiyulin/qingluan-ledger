@@ -10,9 +10,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.CloudQueue
-import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.CloudQueue
+import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -36,8 +36,8 @@ fun SyncPage(vm: LedgerViewModel, back: () -> Unit) {
             Column(Modifier.fillMaxSize()) {
                 FeatureHeader("同步", back)
                 Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SettingsActionCard("WebDAV", Icons.Outlined.CloudQueue, { method = "webdav" })
-                    SettingsActionCard("S3 兼容对象存储", Icons.Outlined.Storage, { method = "s3" })
+                    SettingsActionCard("WebDAV", Icons.Rounded.CloudQueue, { method = "webdav" })
+                    SettingsActionCard("S3 兼容对象存储", Icons.Rounded.Storage, { method = "s3" })
                 }
             }
     }
@@ -184,7 +184,7 @@ private fun S3SyncPage(vm: LedgerViewModel, back: () -> Unit) {
             },
         ) {
             IconButton(enabled = !busy, onClick = { help = true }) {
-                Icon(Icons.AutoMirrored.Outlined.HelpOutline, "S3 同步说明")
+                Icon(Icons.AutoMirrored.Rounded.HelpOutline, "S3 同步说明")
             }
         }
         LazyColumn(
@@ -220,75 +220,49 @@ private fun S3SyncPage(vm: LedgerViewModel, back: () -> Unit) {
                         )
                         S3Field("目录前缀", prefix, !busy, { prefix = it })
                         S3Field("会话令牌（可选）", token, !busy, { token = it }, secret = true)
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            TextButton(
-                                enabled = !busy,
-                                onClick = {
-                                    withConfig { c ->
-                                        run("保存连接") {
-                                            store.save(c)
-                                            status = "连接已保存"
-                                        }
+                        SyncConnectionActions(
+                            busy = busy,
+                            save = {
+                                withConfig { c ->
+                                    run("保存连接") {
+                                        store.save(c)
+                                        status = "连接已保存"
                                     }
-                                },
-                            ) {
-                                Text("保存连接")
-                            }
-                            TextButton(
-                                enabled = !busy,
-                                onClick = {
-                                    withConfig { c ->
-                                        run("测试连接") {
-                                            val entries = S3Client(c).history()
-                                            status = "连接成功，发现 ${entries.size} 份备份"
-                                        }
+                                }
+                            },
+                            test = {
+                                withConfig { c ->
+                                    run("测试连接") {
+                                        val entries = S3Client(c).history()
+                                        status = "连接成功，发现 ${entries.size} 份备份"
                                     }
-                                },
-                            ) {
-                                Text("测试连接")
-                            }
-                            TextButton(enabled = !busy, onClick = { clear = true }) { Text("清除") }
-                        }
+                                }
+                            },
+                            clear = { clear = true },
+                        )
                     }
                 }
                 item {
                     SyncCard("加密备份") {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Button(
-                                enabled = !busy,
-                                onClick = {
-                                    withConfig {
-                                        transfer = S3Transfer(it)
-                                        password = ""
+                        SyncTransferActions(
+                            busy = busy,
+                            upload = {
+                                withConfig {
+                                    transfer = S3Transfer(it)
+                                    password = ""
+                                }
+                            },
+                            restore = {
+                                withConfig { c ->
+                                    run("读取历史") {
+                                        store.save(c)
+                                        history = S3Client(c).history()
+                                        historyConfig = c
+                                        status = "已读取 ${history.size} 份备份"
                                     }
-                                },
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Text("上传备份")
-                            }
-                            OutlinedButton(
-                                enabled = !busy,
-                                onClick = {
-                                    withConfig { c ->
-                                        run("读取历史") {
-                                            store.save(c)
-                                            history = S3Client(c).history()
-                                            historyConfig = c
-                                            status = "已读取 ${history.size} 份备份"
-                                        }
-                                    }
-                                },
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Text("下载恢复")
-                            }
-                        }
+                                }
+                            },
+                        )
                         if (recovery)
                             TextButton(
                                 enabled = !busy,

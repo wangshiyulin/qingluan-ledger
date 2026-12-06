@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -24,11 +24,11 @@ fun SettingsSectionPage(page: String, back: () -> Unit, open: (String) -> Unit) 
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SettingsGroup {
-                SettingsActionCard("周期账单", Icons.Outlined.EventRepeat, { open("周期账单") })
-                SettingsActionCard("分期账单", Icons.Outlined.Payments, { open("分期账单") })
-                SettingsActionCard("预算管理", Icons.Outlined.AccountBalanceWallet, { open("预算管理") })
-                SettingsActionCard("标签统计", Icons.Outlined.QueryStats, { open("标签统计") })
-                SettingsActionCard("列表显示", Icons.Outlined.ViewAgenda, { open("列表显示") })
+                SettingsActionCard("周期账单", Icons.Rounded.EventRepeat, { open("周期账单") })
+                SettingsActionCard("分期账单", Icons.Rounded.Payments, { open("分期账单") })
+                SettingsActionCard("预算管理", Icons.Rounded.AccountBalanceWallet, { open("预算管理") })
+                SettingsActionCard("标签统计", Icons.Rounded.QueryStats, { open("标签统计") })
+                SettingsActionCard("列表显示", Icons.Rounded.ViewAgenda, { open("列表显示") })
             }
         }
     }

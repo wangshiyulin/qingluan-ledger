@@ -6,7 +6,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -68,7 +68,7 @@ fun HomeToolbar(
                     shape = RoundedCornerShape(26.dp),
                     trailingIcon = {
                         IconButton(onClick = { closeSearch() }) {
-                            Icon(Icons.Outlined.Close, "关闭搜索")
+                            Icon(Icons.Rounded.Close, "关闭搜索")
                         }
                     },
                 )
@@ -97,7 +97,7 @@ fun HomeToolbar(
                 }
             ) {
                 Icon(
-                    if (hidden) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                    if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                     if (hidden) "临时显示金额" else "临时隐藏金额",
                     tint = MaterialTheme.colorScheme.primary,
                 )
@@ -108,7 +108,7 @@ fun HomeToolbar(
                     openSearch()
                 }
             ) {
-                Icon(Icons.Outlined.Search, "搜索")
+                Icon(Icons.Rounded.Search, "搜索")
             }
         }
         IconButton(
@@ -119,7 +119,7 @@ fun HomeToolbar(
             }
         ) {
             Icon(
-                Icons.Outlined.Tune,
+                Icons.Rounded.Tune,
                 "筛选",
                 tint =
                     if (filtered) MaterialTheme.colorScheme.primary else LocalContentColor.current,

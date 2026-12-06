@@ -10,10 +10,11 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class BudgetTest {
-    private val categories = listOf(
-        Category(id = 1, name = "日用", type = "EXPENSE"),
-        Category(id = 2, name = "工资", type = "INCOME"),
-    )
+    private val categories =
+        listOf(
+            Category(id = 1, name = "日用", type = "EXPENSE"),
+            Category(id = 2, name = "工资", type = "INCOME"),
+        )
 
     @Test
     fun rulesKeepCurrencyScopeAndExactAmounts() {
@@ -44,7 +45,7 @@ class BudgetTest {
         val budgets = BudgetRules.encode(listOf(BudgetRule("USD", 0, 123450)))
         val personal = PersonalBackup(mainCurrency = "USD", budgets = budgets)
         val raw = CompleteBackup.encode(categories, emptyList(), personal)
-        assertEquals(11, JSONObject(raw).getInt("formatVersion"))
+        assertEquals(13, JSONObject(raw).getInt("formatVersion"))
         assertEquals(personal, CompleteBackup.decode(raw).personal)
     }
 
@@ -70,12 +71,12 @@ class BudgetTest {
     fun invalidMainCurrencyDoesNotProduceOrRestoreBackup() {
         assertTrue(
             runCatching {
-                    CompleteBackup.encode(
-                        categories,
-                        emptyList(),
-                        PersonalBackup(mainCurrency = "ZZZ"),
-                    )
-                }
+                CompleteBackup.encode(
+                    categories,
+                    emptyList(),
+                    PersonalBackup(mainCurrency = "ZZZ"),
+                )
+            }
                 .isFailure
         )
         val j = JSONObject(CompleteBackup.encode(categories, emptyList(), PersonalBackup()))

@@ -45,18 +45,16 @@ class LedgerViewModel(app: Application) : AndroidViewModel(app) {
 
     private val operationMutex = Mutex()
     private val initialized = MutableStateFlow(false)
-    val entries =
-        flow {
-                initialized.filter { it }.first()
-                emitAll(repository.dao.entries())
-            }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val categories =
-        flow {
-                initialized.filter { it }.first()
-                emitAll(repository.dao.categories())
-            }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val entries = flow {
+        initialized.filter { it }.first()
+        emitAll(repository.dao.entries())
+    }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val categories = flow {
+        initialized.filter { it }.first()
+        emitAll(repository.dao.categories())
+    }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val mainCurrency =
         app.preferences.data
             .map { it[BudgetRules.mainCurrencyKey]?.takeIf(Currencies::contains) ?: "CNY" }
@@ -95,12 +93,11 @@ class LedgerViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    val installments =
-        flow {
-                initialized.filter { it }.first()
-                emitAll(repository.dao.installmentPlans())
-            }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val installments = flow {
+        initialized.filter { it }.first()
+        emitAll(repository.dao.installmentPlans())
+    }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val theme =
         app.preferences.data
@@ -110,7 +107,7 @@ class LedgerViewModel(app: Application) : AndroidViewModel(app) {
         app.preferences.data
             .map {
                 UiEffects(
-                    it[booleanPreferencesKey("motion")] ?: true,
+                    true,
                     it[booleanPreferencesKey("haptics")] ?: true,
                 )
             }
@@ -160,18 +157,16 @@ class LedgerViewModel(app: Application) : AndroidViewModel(app) {
 
     val undoBatch = MutableStateFlow<UndoBatch?>(null)
     private var undoSequence = 0L
-    val trash =
-        flow {
-                initialized.filter { it }.first()
-                emitAll(repository.dao.trashEntries())
-            }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-    val recurring =
-        flow {
-                initialized.filter { it }.first()
-                emitAll(repository.dao.recurringBills())
-            }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val trash = flow {
+        initialized.filter { it }.first()
+        emitAll(repository.dao.trashEntries())
+    }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val recurring = flow {
+        initialized.filter { it }.first()
+        emitAll(repository.dao.recurringBills())
+    }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val trashRetentionDays =
         app.preferences.data
             .map { it[intPreferencesKey("trashRetentionDays")] ?: 30 }
@@ -263,6 +258,22 @@ class LedgerViewModel(app: Application) : AndroidViewModel(app) {
         getApplication<Application>().preferences.edit { it[stringPreferencesKey(key)] = value }
     }
 
+    fun dynamicPalette(enabled: Boolean) = action {
+        getApplication<Application>().preferences.edit { prefs ->
+            val paletteKey = stringPreferencesKey("palette")
+            val manualKey = stringPreferencesKey("manualPalette")
+            val current = normalizePalette(prefs[paletteKey] ?: "jade")
+            if (enabled) {
+                if (current != "system") prefs[manualKey] = current
+                prefs[paletteKey] = "system"
+            } else {
+                prefs[paletteKey] =
+                    normalizePalette(prefs[manualKey] ?: "jade").takeUnless { it == "system" }
+                        ?: "jade"
+            }
+        }
+    }
+
     fun applyFont(mode: String, percent: Int, family: String, fontId: String, done: () -> Unit) =
         action {
             require(mode in fontSizes && percent in 75..160 && family in fontFamilies) { "字体设置无效" }
@@ -285,8 +296,9 @@ class LedgerViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    internal suspend fun compareRestore(raw: String): RestoreComparison =
-        operationMutex.withLock { localData.compareRestore(raw) }
+    internal suspend fun compareRestore(raw: String): RestoreComparison = operationMutex.withLock {
+        localData.compareRestore(raw)
+    }
 
     internal suspend fun mergeRestore(comparison: RestoreComparison, choices: Set<String>) {
         clearUndo()
@@ -336,10 +348,10 @@ class LedgerViewModel(app: Application) : AndroidViewModel(app) {
                 val experienceKey = stringPreferencesKey("experience")
                 it[experienceKey] =
                     runCatching {
-                            Experience.decode(org.json.JSONObject(it[experienceKey] ?: "{}"))
-                                .json()
-                                .toString()
-                        }
+                        Experience.decode(org.json.JSONObject(it[experienceKey] ?: "{}"))
+                            .json()
+                            .toString()
+                    }
                         .getOrElse { Experience().json().toString() }
                 it.remove(stringPreferencesKey("fontFamily"))
                 it.remove(booleanPreferencesKey("glass"))

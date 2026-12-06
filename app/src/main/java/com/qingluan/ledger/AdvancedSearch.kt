@@ -3,15 +3,20 @@ package com.qingluan.ledger
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.datastore.preferences.core.*
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -19,7 +24,7 @@ import org.json.*
 
 data class BillSearch(
     val keyword: String = "",
-    val type: String = "EXPENSE",
+    val type: String = "all",
     val categoryId: Long = 0,
     val from: LocalDate? = null,
     val to: LocalDate? = null,
@@ -31,7 +36,9 @@ data class BillSearch(
     val tagMode: String = "any",
 ) {
     fun validate() {
-        require(keyword.length <= 200 && type in listOf("INCOME", "EXPENSE") && categoryId >= 0) {
+        require(
+            keyword.length <= 200 && type in listOf("all", "INCOME", "EXPENSE") && categoryId >= 0
+        ) {
             "搜索条件无效"
         }
         require(from == null || to == null || !from.isAfter(to)) { "开始日期不能晚于结束日期" }
@@ -75,7 +82,8 @@ data class BillSearch(
                 tagNames.isEmpty() ||
                     if (tagMode == "all") tagNames.all { it in entryTags }
                     else tagNames.any { it in entryTags }
-            priceMatches &&
+            (type == "all" || entry.type == type) &&
+                priceMatches &&
                 tagsMatch &&
                 (from == null || !entry.date().isBefore(from)) &&
                 (to == null || !entry.date().isAfter(to)) &&
@@ -130,17 +138,16 @@ data class BillSearch(
     }
 }
 
-fun searchPresets(raw: String): Map<String, BillSearch> =
-    runCatching {
-            require(raw.length <= 32000)
-            val j = JSONObject(raw)
-            require(j.length() <= 10)
-            j.keys().asSequence().associateWith { key ->
-                require(key.length in 1..24)
-                BillSearch.decode(j.getJSONObject(key))
-            }
-        }
-        .getOrDefault(emptyMap())
+fun searchPresets(raw: String): Map<String, BillSearch> = runCatching {
+    require(raw.length <= 32000)
+    val j = JSONObject(raw)
+    require(j.length() <= 10)
+    j.keys().asSequence().associateWith { key ->
+        require(key.length in 1..24)
+        BillSearch.decode(j.getJSONObject(key))
+    }
+}
+    .getOrDefault(emptyMap())
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -163,7 +170,7 @@ fun AdvancedSearchDialog(
             val ids =
                 cats
                     .filter {
-                        it.type == state.type &&
+                        (state.type == "all" || it.type == state.type) &&
                             (state.categoryId == 0L || it.id == state.categoryId)
                     }
                     .map { it.id }
@@ -172,7 +179,7 @@ fun AdvancedSearchDialog(
                     catalog.filter { it.categoryId in ids }.map { it.name } +
                     entries
                         .filter {
-                            it.type == state.type &&
+                            (state.type == "all" || it.type == state.type) &&
                                 (state.categoryId == 0L || it.categoryId == state.categoryId)
                         }
                         .flatMap { TagCatalog.names(it.tags) })
@@ -182,14 +189,15 @@ fun AdvancedSearchDialog(
     val prefs by context.preferences.data.collectAsState(initial = emptyPreferences())
     val presets =
         remember(prefs) { searchPresets(prefs[stringPreferencesKey("searchPresets")] ?: "{}") }
-    GlassAlertDialog(
+    SearchDialog(
         onDismissRequest = dismiss,
         title = { Text("高级搜索") },
         text = {
             Column(
-                Modifier.heightIn(max = dialogContentMaxHeight())
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 SearchSection {
                     OutlinedTextField(
@@ -202,28 +210,20 @@ fun AdvancedSearchDialog(
                     )
                 }
                 SearchSection {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("EXPENSE" to "支出", "INCOME" to "收入").forEach { (key, label) ->
-                            FilterChip(
-                                state.type == key,
-                                {
-                                    state =
-                                        state.copy(
-                                            type = key,
-                                            categoryId = 0,
-                                            tagNames = emptyList(),
-                                        )
-                                },
-                                label = { Text(label, style = MaterialTheme.typography.labelLarge) },
-                            )
-                        }
-                    }
+                    ConnectedButtonGroup(
+                        options = listOf("all" to "全部", "EXPENSE" to "支出", "INCOME" to "收入"),
+                        selected = state.type,
+                        onSelected = { key ->
+                            state = state.copy(type = key, categoryId = 0, tagNames = emptyList())
+                        },
+                        role = ConnectedRole.Tertiary,
+                    )
                 }
                 SearchSection {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             "限制日期范围",
-                            Modifier.weight(1f).padding(start = 12.dp),
+                            Modifier.weight(1f),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Switch(
@@ -285,12 +285,11 @@ fun AdvancedSearchDialog(
                     }
                     Text(
                         "金额按原币数值筛选，不进行换算。",
-                        Modifier.padding(horizontal = 12.dp),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 SearchSection {
-                    ConfigChoice(
+                    SearchChoice(
                         "票据",
                         state.receipt,
                         linkedMapOf("any" to "不限", "yes" to "有票据", "no" to "无票据"),
@@ -298,6 +297,7 @@ fun AdvancedSearchDialog(
                         state = state.copy(receipt = it)
                     }
                 }
+                HorizontalDivider()
                 SearchSection {
                     Text("分类", style = MaterialTheme.typography.labelMedium)
                     LazyVerticalGrid(
@@ -305,7 +305,10 @@ fun AdvancedSearchDialog(
                         Modifier.heightIn(max = 160.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        items(cats.filter { it.type == state.type }, key = { it.id }) { c ->
+                        items(
+                            cats.filter { state.type == "all" || it.type == state.type },
+                            key = { it.id },
+                        ) { c ->
                             FilterChip(
                                 state.categoryId == c.id,
                                 {
@@ -328,6 +331,7 @@ fun AdvancedSearchDialog(
                         }
                     }
                 }
+                HorizontalDivider()
                 SearchSection {
                     Text("标签", style = MaterialTheme.typography.labelMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -366,7 +370,8 @@ fun AdvancedSearchDialog(
                                             tag,
                                             maxLines = 2,
                                             overflow =
-                                                androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                                androidx.compose.ui.text.style.TextOverflow
+                                                    .Ellipsis,
                                         )
                                     },
                                 )
@@ -377,7 +382,9 @@ fun AdvancedSearchDialog(
                             Text("清除标签筛选")
                         }
                 }
+                HorizontalDivider()
                 SearchSection {
+                    Text("常用条件", style = MaterialTheme.typography.titleSmall)
                     TextButton(
                         onClick = {
                             try {
@@ -427,14 +434,14 @@ fun AdvancedSearchDialog(
                                     }
                                 }
                             ) {
-                                Icon(Icons.Outlined.DeleteOutline, "删除筛选$label")
+                                Icon(Icons.Rounded.DeleteOutline, "删除筛选$label")
                             }
                         }
                     }
                 }
-                if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
             }
         },
+        error = error,
         confirmButton = {
             TextButton(
                 onClick = {
@@ -513,18 +520,114 @@ fun AdvancedSearchDialog(
 
 @Composable
 private fun SearchSection(content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .18f)),
+    Column(
+        Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun SearchDialog(
+    onDismissRequest: () -> Unit,
+    title: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+    error: String,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: @Composable () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
-            Column(
-                Modifier.padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                content = content,
-            )
+        ApplyDialogGlass()
+        CompositionLocalProvider(LocalSettingsGroup provides false) {
+            Surface(
+                modifier =
+                    Modifier.padding(horizontal = 16.dp)
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth()
+                        .fillMaxHeight(.92f)
+                        .testTag("advanced-search-dialog"),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            ) {
+                Column {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp)) {
+                        ProvideTextStyle(MaterialTheme.typography.titleLarge, title)
+                    }
+                    HorizontalDivider()
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        ProvideTextStyle(MaterialTheme.typography.bodyMedium, text)
+                    }
+                    HorizontalDivider()
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (error.isNotEmpty())
+                            Text(
+                                error,
+                                Modifier.padding(horizontal = 8.dp),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            dismissButton()
+                            confirmButton()
+                        }
+                    }
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun SearchChoice(
+    label: String,
+    value: String,
+    choices: Map<String, String>,
+    update: (String) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { open = true },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(choices[value] ?: value, style = MaterialTheme.typography.bodyMedium)
+        Icon(Icons.Rounded.ArrowDropDown, null)
+    }
+    if (open)
+        GlassAlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(label) },
+            text = {
+                Column {
+                    choices.forEach { (key, name) ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(
+                                selected = value == key,
+                                role = androidx.compose.ui.semantics.Role.RadioButton,
+                            ) {
+                                update(key)
+                                open = false
+                            },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(value == key, onClick = null)
+                            Text(name)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text("取消") } },
+        )
 }

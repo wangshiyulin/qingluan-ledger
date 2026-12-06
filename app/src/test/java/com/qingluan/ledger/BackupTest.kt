@@ -25,7 +25,8 @@ class BackupTest {
                 "money",
             )
         assertEquals(old, Repository.icons.take(old.size))
-        assertEquals(40, Repository.icons.toSet().size)
+        assertTrue(Repository.icons.size >= 100)
+        assertEquals(Repository.icons.size, Repository.icons.toSet().size)
         val updated = categories.map { if (it.id == 1L) it.copy(iconKey = "delivery") else it }
         assertEquals(updated, Backup.decode(Backup.encode(updated, emptyList())).first)
     }
@@ -54,7 +55,7 @@ class BackupTest {
     fun rejectsUnknownVersion() {
         Backup.decode(
             Backup.encode(categories, emptyList())
-                .replace("\"formatVersion\": 2", "\"formatVersion\": 99")
+                .replace("\"formatVersion\": 4", "\"formatVersion\": 99")
         )
     }
 
@@ -73,7 +74,7 @@ class BackupTest {
                 Entry(id = 3, amount = 12345, categoryId = 1, currencyCode = "CLF"),
             )
         val raw = Backup.encode(categories, entries)
-        assertEquals(2, JSONObject(raw).getInt("formatVersion"))
+        assertEquals(4, JSONObject(raw).getInt("formatVersion"))
         assertEquals("MULTI", JSONObject(raw).getString("currency"))
         assertEquals(entries, Backup.decode(raw).second)
     }

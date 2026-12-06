@@ -1,7 +1,7 @@
 package com.qingluan.ledger
 
-import androidx.compose.ui.test.*
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import org.junit.Rule
 import org.junit.Test
@@ -19,13 +19,13 @@ class Release110NavigationTest {
     private fun click(label: String) {
         compose.mainClock.advanceTimeBy(1000)
         compose.waitForIdle()
-        compose
-            .onNode(
+        val target =
+            compose.onNode(
                 hasClickAction() and (hasText(label) or hasAnyDescendant(hasText(label))),
                 useUnmergedTree = true,
             )
-            .performScrollTo()
-            .performSemanticsAction(SemanticsActions.OnClick) { it() }
+        if (!target.isDisplayed()) target.performScrollTo()
+        target.performSemanticsAction(SemanticsActions.OnClick) { it() }
     }
 
     @Test
@@ -35,7 +35,6 @@ class Release110NavigationTest {
             compose.onAllNodesWithText("暂无账单").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("我的").performClick()
-        click("分类与标签")
         click("标签管理")
         compose.onNodeWithText("所有分类").performClick()
         compose.onNode(hasText("所有") and hasAnyAncestor(isDialog())).assertExists()
@@ -47,7 +46,6 @@ class Release110NavigationTest {
         compose.onNodeWithContentDescription("返回").performClick()
         click("分类管理")
         compose.onNodeWithContentDescription("标签管理").assertDoesNotExist()
-        compose.onNodeWithContentDescription("返回").performClick()
         compose.onNodeWithContentDescription("返回").performClick()
         compose.onNodeWithText("统计与预算").assertDoesNotExist()
         compose.onNodeWithText("本地数据").assertDoesNotExist()

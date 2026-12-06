@@ -6,7 +6,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
@@ -82,7 +82,7 @@ fun SwipeEntryRow(
                 modifier = Modifier.align(Alignment.CenterEnd).width(76.dp),
             ) {
                 Icon(
-                    Icons.Outlined.DeleteOutline,
+                    Icons.Rounded.DeleteOutline,
                     "删除账单",
                     tint = MaterialTheme.colorScheme.onErrorContainer,
                 )

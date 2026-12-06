@@ -43,12 +43,29 @@ class Release113UiTest {
         compose.onNodeWithContentDescription("返回").performClick()
         click("个性化")
         click("配色")
-        compose.onNodeWithTag("palette-system").assertExists()
+        compose.onNodeWithTag("palette-system").assertDoesNotExist()
+        compose.onNode(hasTestTag("system-dynamic") and hasAnyAncestor(isDialog())).assertDoesNotExist()
         compose.onNodeWithTag("palette-slate").performScrollTo().performClick()
         compose.waitUntil(10000) {
             compose.onAllNodes(isRoot()).fetchSemanticsNodes()
             vm.appearance.value.palette == "slate"
         }
+        compose.onNodeWithText("完成").performClick()
+        compose.onNodeWithTag("system-dynamic").performScrollTo().performClick()
+        compose.waitUntil(10000) {
+            compose.onAllNodes(isRoot()).fetchSemanticsNodes()
+            vm.appearance.value.palette == "system"
+        }
+        compose.onNodeWithTag("manual-palette").assertIsNotEnabled()
+        compose.onNodeWithText("动态配色").assertExists()
+        compose.onNodeWithTag("system-dynamic").performScrollTo().performClick()
+        compose.waitUntil(10000) {
+            compose.onAllNodes(isRoot()).fetchSemanticsNodes()
+            vm.appearance.value.palette == "slate"
+        }
+        compose.onNodeWithTag("manual-palette").assertIsEnabled()
+        click("配色")
+        compose.onNodeWithTag("palette-slate").assertIsSelected()
         compose.onNodeWithText("完成").performClick()
         compose.onNodeWithContentDescription("返回").performClick()
         compose.onNodeWithTag("transparent-navigation").performTouchInput {

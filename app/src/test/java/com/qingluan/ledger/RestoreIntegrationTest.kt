@@ -35,7 +35,7 @@ class RestoreIntegrationTest {
             assertEquals(200L, repo.dao.allEntries().single().amount)
             assertFalse(File(context.filesDir, "restore-journal.json").exists())
             val exported = manager.export()
-            assertEquals(11, JSONObject(exported).getInt("formatVersion"))
+            assertEquals(13, JSONObject(exported).getInt("formatVersion"))
             assertEquals(stored.syncId, CompleteBackup.decode(exported).entries.single().syncId)
             assertTrue(manager.compareRestore(raw).preview.conflicts.isEmpty())
             val stale = manager.compareRestore(raw)
@@ -59,7 +59,8 @@ class RestoreIntegrationTest {
                 Entry(
                     amount = 500,
                     categoryId = stored.categoryId,
-                    syncId = stableSyncId("", "installment-entry:${installmentSyncId(savedPlan)}:0"),
+                    syncId =
+                        stableSyncId("", "installment-entry:${installmentSyncId(savedPlan)}:0"),
                 )
             repo.save(term)
             repo.confirmInstallment(savedPlan.id, 0)
