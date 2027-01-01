@@ -112,7 +112,7 @@ class CategoryColorsTest {
         }
         val repository = Repository(context, name)
         try {
-            assertEquals(8, repository.db.openHelper.writableDatabase.version)
+            assertEquals(10, repository.db.openHelper.writableDatabase.version)
             val category = repository.dao.allCategories().single()
             assertTrue(category.excludeStats)
             assertEquals("auto", category.colorKey)

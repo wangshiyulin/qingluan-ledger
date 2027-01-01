@@ -1,0 +1,15 @@
+<resources>
+    <string name="widget_empty">"—"</string>
+    <string name="widget_hidden">"••••"</string>
+    <string name="widget_transfer">"⇄ 转账"</string>
+    <string name="widget_expense">"− 支出"</string>
+    <string name="widget_quick_today">"今日速记"</string>
+    <string name="widget_search">"搜索"</string>
+    <string name="widget_expense_hidden">"支出  ••••"</string>
+    <string name="widget_income_hidden">"收入  ••••"</string>
+    <string name="widget_recent">"最近账单"</string>
+    <string name="widget_month">"本月收支"</string>
+    <string name="widget_week">"近七天支出"</string>
+    <string name="widget_budget">"预算进度"</string>
+    <string name="widget_income">"＋ 收入"</string>
+</resources>

@@ -37,7 +37,7 @@ class CompatibilityTest {
             listOf("EUR", "CNY", "USD"),
             currencyDisplayOrder(mapOf("EUR" to 9, "CNY" to 3, "USD" to 1)).take(3).map { it.code },
         )
-        assertEquals(178, currencyDisplayOrder(emptyMap()).map { it.code }.distinct().size)
+        assertEquals(184, currencyDisplayOrder(emptyMap()).map { it.code }.distinct().size)
     }
 
     @Test

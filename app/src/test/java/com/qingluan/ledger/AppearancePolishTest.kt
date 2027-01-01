@@ -31,10 +31,10 @@ class AppearancePolishTest {
 
     @Test
     fun oldSelectionsMapToVisibleChoicesWithoutLosingSystemDefault() {
-        assertEquals("system", normalizePalette("system"))
-        assertEquals("ocean", normalizePalette("blue"))
-        assertEquals("iris", normalizePalette("violet"))
-        for (old in legacyPalettes.keys) assertTrue(normalizePalette(old) in paletteNames)
-        assertEquals("system", normalizePalette("unknown"))
+        assertEquals("jade", normalizePalette("system"))
+        assertEquals("jade", normalizePalette("blue"))
+        assertEquals("jade", normalizePalette("violet"))
+        for (old in legacyPalettes) assertTrue(normalizePalette(old) in paletteNames)
+        assertEquals("jade", normalizePalette("unknown"))
     }
 }

@@ -210,7 +210,7 @@ class WebDavTest {
                 .exceptionOrNull()
                 ?.message
                 .orEmpty()
-                .contains("16MB")
+                .contains("64MB")
         )
         assertTrue(
             runCatching { WebDavClient(cfg) { Stub(it, 200) }.download() }

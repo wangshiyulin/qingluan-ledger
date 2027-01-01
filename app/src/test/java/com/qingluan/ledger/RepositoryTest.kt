@@ -41,6 +41,20 @@ class RepositoryTest {
     }
 
     @Test
+    fun defaultCategoryColorsPersistAndDoNotOverwriteUserChoices() = runBlocking {
+        val defaults = repo.dao.allCategories()
+        assertTrue(defaults.all { it.colorKey != "auto" && it.colorKey in CategoryColorKeys.labels })
+        assertTrue(defaults.map { it.colorKey }.distinct().size > 1)
+        val category = defaults.first()
+        repo.category(category.copy(colorKey = "auto"))
+        repo.seed()
+        assertEquals(
+            defaults.map { if (it.id == category.id) it.copy(colorKey = "auto") else it },
+            repo.dao.allCategories(),
+        )
+    }
+
+    @Test
     fun referencedCategoryCannotChangeType() = runBlocking {
         val c = repo.dao.allCategories().first { it.type == "EXPENSE" }
         repo.save(Entry(amount = 123, categoryId = c.id))

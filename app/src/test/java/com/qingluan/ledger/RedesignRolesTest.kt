@@ -14,16 +14,12 @@ class RedesignRolesTest {
     }
 
     @Test
-    fun freshAppearanceUsesJadeWhileDynamicAndLegacyChoicesRemainAvailable() {
+    fun freshAppearanceAndLegacySelectionsUseDefaultPalette() {
         assertEquals("jade", AppAppearance().palette)
         assertEquals("jade", appearanceFromPreferences(emptyPreferences()).palette)
-        assertEquals("system", normalizePalette("system"))
-        assertEquals("iris", normalizePalette("violet"))
-        assertTrue(
-            paletteNames.keys.containsAll(
-                listOf("system", "jade", "iris", "ocean", "rose", "amber", "slate")
-            )
-        )
+        assertEquals("jade", normalizePalette("system"))
+        assertEquals("jade", normalizePalette("violet"))
+        assertTrue(paletteNames.keys.containsAll(listOf("jade")))
     }
 
     @Test

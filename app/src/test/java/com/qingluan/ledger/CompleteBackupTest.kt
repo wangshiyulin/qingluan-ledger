@@ -45,7 +45,6 @@ class CompleteBackupTest {
             it[stringPreferencesKey("palette")] = "blue"
             it[stringPreferencesKey("fontSize")] = "large"
             it[stringPreferencesKey("fontFamily")] = "serif"
-            it[booleanPreferencesKey("pureBlack")] = true
             it[booleanPreferencesKey("motion")] = false
         }
         val image = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
@@ -64,6 +63,32 @@ class CompleteBackupTest {
     }
 
     @Test
+    fun dailyWorthAndPlanningSurviveRestore() = runBlocking {
+        val card =
+            Movement(
+                kind = "account",
+                name = "卡",
+                currency = "CNY",
+                accountType = "信用卡",
+                amount = -5000L,
+            )
+        repo.changeMovement(card)
+        val today = java.time.LocalDate.of(2027, 1, 1)
+        val rule = CardCycle(card.uid, 5, 22, 1000L)
+        context.writePlanning { it.copy(cards = listOf(rule)) }
+        context.recordWorth(repo, today)
+        context.recordWorth(repo, today)
+        context.recordWorth(repo, today.plusDays(1))
+        val raw = manager.export()
+        context.preferences.updateData { emptyPreferences() }
+        manager.restore(raw)
+        val restored = Planning.decode(context.preferences.data.first()[planKey])
+        assertEquals(rule, restored.cards.single())
+        assertEquals(2, restored.history.size)
+        assertEquals((-5000).toBigInteger(), restored.history.first().total.net)
+    }
+
+    @Test
     fun fullRoundTripIncludesAvatarAndAllSettings() = runBlocking {
         val budgets = BudgetRules.encode(listOf(BudgetRule("USD", 0, 123450)))
         val tags = TagCatalog.encode(listOf(ManagedTag(categoryId = 1, name = "午餐")))
@@ -73,7 +98,7 @@ class CompleteBackupTest {
             it[BudgetRules.key] = budgets
         }
         val raw = manager.export()
-        assertEquals(13, JSONObject(raw).getInt("formatVersion"))
+        assertEquals(15, JSONObject(raw).getInt("formatVersion"))
         val image = File(context.filesDir, "avatar.jpg").readBytes()
         repo.dao.clear()
         context.preferences.updateData { emptyPreferences() }
@@ -92,11 +117,33 @@ class CompleteBackupTest {
             prefs[androidx.datastore.preferences.core.intPreferencesKey("customFontPercent")],
         )
         assertEquals("serif", prefs[stringPreferencesKey("fontFamily")])
-        assertEquals("ocean", prefs[stringPreferencesKey("palette")])
-        assertEquals(true, prefs[booleanPreferencesKey("pureBlack")])
+        assertEquals("jade", prefs[stringPreferencesKey("palette")])
         assertEquals(false, prefs[booleanPreferencesKey("motion")])
         assertArrayEquals(image, File(context.filesDir, "avatar.jpg").readBytes())
         assertFalse(File(context.filesDir, "restore-journal.json").exists())
+    }
+
+    @Test
+    fun selectedBudgetsRestoreByMergeWithoutReplacingBillsOrProfile() = runBlocking {
+        val budgets = BudgetRules.encode(listOf(BudgetRule("USD", 0, 1500)))
+        context.preferences.edit { it[BudgetRules.key] = budgets }
+        val raw = manager.exportSelection(setOf(BackupSection.BUDGETS))
+        val selected = CompleteBackup.decode(raw)
+        assertTrue(selected.selectionOnly)
+        assertTrue(selected.entries.isEmpty())
+        assertTrue(selected.categories.isEmpty())
+        assertNull(selected.personal!!.avatar)
+        assertEquals("", selected.personal.nickname)
+        assertEquals(BudgetRules.decode(budgets), BudgetRules.decode(selected.personal.budgets))
+        context.preferences.edit { it.remove(BudgetRules.key) }
+        assertTrue(runCatching { manager.restore(raw) }.isFailure)
+        manager.merge(manager.compareRestore(raw), emptySet())
+        assertEquals(123L, repo.dao.allEntries().single().amount)
+        assertEquals("备份测试", context.preferences.data.first()[stringPreferencesKey("nickname")])
+        assertEquals(
+            BudgetRules.decode(budgets),
+            BudgetRules.decode(context.preferences.data.first()[BudgetRules.key]!!),
+        )
     }
 
     @Test

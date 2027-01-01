@@ -45,7 +45,7 @@ class BudgetTest {
         val budgets = BudgetRules.encode(listOf(BudgetRule("USD", 0, 123450)))
         val personal = PersonalBackup(mainCurrency = "USD", budgets = budgets)
         val raw = CompleteBackup.encode(categories, emptyList(), personal)
-        assertEquals(13, JSONObject(raw).getInt("formatVersion"))
+        assertEquals(15, JSONObject(raw).getInt("formatVersion"))
         assertEquals(personal, CompleteBackup.decode(raw).personal)
     }
 

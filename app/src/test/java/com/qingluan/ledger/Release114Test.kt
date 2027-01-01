@@ -7,7 +7,6 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -20,16 +19,8 @@ class Release114Test {
             val y = b.luminance()
             return (maxOf(x, y) + .05f) / (minOf(x, y) + .05f)
         }
-        val context = RuntimeEnvironment.getApplication()
         for (dark in listOf(false, true)) for (key in paletteNames.keys) {
-            val scheme =
-                if (key == "system")
-                    dynamicBackdrop(
-                        if (dark) dynamicDarkColorScheme(context)
-                        else dynamicLightColorScheme(context),
-                        dark,
-                    )
-                else ledgerColorScheme(key, dark)
+            val scheme = ledgerColorScheme(key, dark)
             assertTrue(
                 "$key/$dark selected fill",
                 contrast(scheme.primary, scheme.surfaceContainer) >= 3f,

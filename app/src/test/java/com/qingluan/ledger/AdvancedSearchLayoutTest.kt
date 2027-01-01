@@ -31,6 +31,10 @@ class AdvancedSearchLayoutTest {
         compose.onNodeWithText("高级搜索").assertIsDisplayed()
         compose.onNodeWithText("应用").assertIsDisplayed()
         compose.onNodeWithText("取消").assertIsDisplayed()
+        compose.onNodeWithText("币种").performScrollTo().performClick()
+        compose.onNodeWithText("搜索币种").performTextInput("USD")
+        compose.onNode(hasText("USD") and isSelectable()).performClick()
+        compose.onNodeWithText("USD", substring = true).assertExists()
         val footerTop = compose.onNodeWithText("应用").fetchSemanticsNode().boundsInRoot.top
 
         compose.onNodeWithText("保存当前筛选").performScrollTo().assertIsDisplayed()

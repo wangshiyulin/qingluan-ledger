@@ -1,8 +1,6 @@
 package com.qingluan.ledger
 
 import android.net.Uri
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.datastore.preferences.core.*
 import java.time.LocalDate
@@ -92,12 +90,9 @@ class Release111LogicTest {
     }
 
     @Test
-    fun dynamicDarkBackdropKeepsPlatformAccentsAndReadableCards() {
-        val base = darkColorScheme()
-        val next = dynamicBackdrop(base, true)
-        assertEquals(Color.Black, next.background)
-        assertEquals(Color.White, next.onSurface)
-        assertEquals(base.primary, next.primary)
+    fun legacySystemPaletteUsesReadableDefault() {
+        assertEquals("jade", normalizePalette("system"))
+        val next = ledgerColorScheme(normalizePalette("system"), true)
         assertTrue(next.surfaceContainerLow.luminance() > next.surface.luminance())
     }
 }

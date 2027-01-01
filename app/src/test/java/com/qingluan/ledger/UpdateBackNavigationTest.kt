@@ -138,8 +138,10 @@ class UpdateBackNavigationTest {
             ViewModelProvider(owner, ViewModelProvider.AndroidViewModelFactory.getInstance(app))[
                 AppUpdateViewModel::class.java]
         val field =
-            AppUpdateViewModel::class.java.getDeclaredField("network").apply { isAccessible = true }
-        val fixture = fixture(field.get(updater) as UpdateNetwork)
+            AppUpdateViewModel::class.java.getDeclaredField("networkDelegate").apply {
+                isAccessible = true
+            }
+        val fixture = fixture((field.get(updater) as Lazy<*>).value as UpdateNetwork)
         val ledger = ViewModelProvider(compose.activity)[LedgerViewModel::class.java]
         var about by mutableStateOf(true)
         try {
@@ -184,7 +186,7 @@ class UpdateBackNavigationTest {
                     owner,
                     ViewModelProvider.AndroidViewModelFactory.getInstance(app),
                 )[AppUpdateViewModel::class.java]
-            val secondFixture = fixture(field.get(second) as UpdateNetwork)
+            val secondFixture = fixture((field.get(second) as Lazy<*>).value as UpdateNetwork)
             compose.runOnUiThread { about = true }
             compose
                 .onNode(

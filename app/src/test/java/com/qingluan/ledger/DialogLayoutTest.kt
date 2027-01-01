@@ -21,7 +21,7 @@ class DialogLayoutTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun budgetSelectorsAlignAndCategoryGridHasThreeColumns() {
+    fun budgetDropdownAlignsAndSelectsCategory() {
         val vm = ViewModelProvider(compose.activity)[LedgerViewModel::class.java]
         compose.waitUntil(10000) {
             compose.onAllNodes(isRoot()).fetchSemanticsNodes()
@@ -35,18 +35,19 @@ class DialogLayoutTest {
         val currency =
             compose.onNodeWithText(currencyLabel("CNY")).fetchSemanticsNode().boundsInRoot
         val total = compose.onNodeWithText("总预算").fetchSemanticsNode().boundsInRoot
-        assertEquals(currency.center.y, total.center.y, 1f)
-        assertTrue(total.left > currency.left)
+        assertTrue(total.top >= currency.bottom)
+        assertEquals(currency.left, total.left, 1f)
         compose.onNodeWithText("总预算").performClick()
         compose.onNode(hasText("总预算") and isSelected()).assertExists()
-        val first =
-            compose.onNode(hasText("总预算") and isSelected()).fetchSemanticsNode().boundsInRoot
         val expenses = cats.filter { it.type == "EXPENSE" }
-        val second = compose.onNodeWithText(expenses[0].name).fetchSemanticsNode().boundsInRoot
-        val third = compose.onNodeWithText(expenses[1].name).fetchSemanticsNode().boundsInRoot
-        assertEquals(first.center.y, second.center.y, 1f)
-        assertEquals(second.center.y, third.center.y, 1f)
-        assertTrue(first.left < second.left && second.left < third.left)
+        val first = compose.onNodeWithText(expenses[0].name)
+        val second = compose.onNodeWithText(expenses[1].name)
+        assertTrue(
+            first.fetchSemanticsNode().boundsInRoot.top <
+                second.fetchSemanticsNode().boundsInRoot.top
+        )
+        first.performClick()
+        compose.onNode(hasText("预算分类") and hasText(expenses[0].name)).assertExists()
         compose.runOnUiThread {
             compose.activity.setContent {
                 MaterialTheme {
@@ -60,7 +61,7 @@ class DialogLayoutTest {
                 }
             }
         }
-        compose.onNodeWithText("限制日期范围").assertExists()
+        compose.onNodeWithText("日期范围").assertExists()
         compose
             .onNode(hasClickAction() and hasAnyDescendant(hasText("票据")), useUnmergedTree = true)
             .scrollIfNeeded()

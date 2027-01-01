@@ -7,7 +7,6 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -16,20 +15,17 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class Release113Test {
     @Test
-    fun palettesAndDynamicColorsFollowScheduleReference() {
+    fun defaultColorsFollowScheduleReference() {
         assertEquals(
-            listOf("系统动态", "青玉", "鸢尾", "海盐蓝", "玫瑰", "琥珀", "石墨"),
+            listOf("默认"),
             paletteNames.values.toList(),
         )
-        val context = RuntimeEnvironment.getApplication()
-        val platform = androidx.compose.material3.dynamicDarkColorScheme(context)
-        val dark = dynamicBackdrop(platform, true)
-        assertEquals(platform.primary, dark.primary)
-        assertEquals(androidx.compose.ui.graphics.Color.Black, dark.background)
-        assertEquals(0xFF23292B.toInt(), dark.surfaceContainerLow.toArgb())
+        val dark = ledgerColorScheme(normalizePalette("system"), true)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF0D0D10), dark.background)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF1D1D20), dark.surfaceContainerLow)
         val jade = ledgerColorScheme("jade", false)
-        assertEquals(0xFF08735F.toInt(), jade.primary.toArgb())
-        assertEquals(0xFFEDF1F2.toInt(), jade.surfaceContainerLow.toArgb())
+        assertEquals(0xFF5059AE.toInt(), jade.primary.toArgb())
+        assertEquals(0xFFFFFFFF.toInt(), jade.surfaceContainerLow.toArgb())
     }
 
     @Test
@@ -39,14 +35,13 @@ class Release113Test {
         val raw = JSONObject(CompleteBackup.encode(cats, listOf(entry), PersonalBackup()))
         raw.getJSONObject("personal").put("palette", "blue")
         val restored = CompleteBackup.decode(raw.toString())
-        assertEquals("ocean", restored.personal!!.appearance.palette)
+        assertEquals("jade", restored.personal!!.appearance.palette)
         assertEquals(listOf(entry), restored.entries)
         assertEquals(
-            "ocean",
+            "jade",
             JSONObject(CompleteBackup.encode(cats, listOf(entry), restored.personal))
                 .getJSONObject("personal")
                 .getString("palette"),
         )
     }
-
 }

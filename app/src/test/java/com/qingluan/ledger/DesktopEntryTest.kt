@@ -17,5 +17,14 @@ class DesktopEntryTest {
         assertNull(DesktopEntry.parse(Intent("other.action")))
         assertEquals("EXPENSE", DesktopEntry.parse(Intent(DesktopEntry.expenseAction)))
         assertEquals("INCOME", DesktopEntry.parse(Intent(DesktopEntry.incomeAction)))
+        assertEquals("SEARCH", DesktopEntry.parse(Intent(DesktopEntry.searchAction)))
+        assertEquals("TRANSFER", DesktopEntry.parse(Intent(DesktopEntry.transferAction)))
+    }
+
+    @Test
+    fun skipConfirmationDefaultsOffAndPersists() {
+        assertFalse(Experience.decode(org.json.JSONObject()).skipDeleteConfirmation)
+        val value = Experience(skipDeleteConfirmation = true)
+        assertEquals(value, Experience.decode(value.json()))
     }
 }

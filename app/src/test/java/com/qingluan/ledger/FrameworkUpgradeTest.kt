@@ -61,7 +61,7 @@ class FrameworkUpgradeTest {
             assertEquals("升级前账单", entry.note)
             assertEquals("午餐", entry.tags)
             assertEquals(2, repository.dao.allCategories().size)
-            assertEquals(8, repository.db.openHelper.writableDatabase.version)
+            assertEquals(10, repository.db.openHelper.writableDatabase.version)
             assertTrue(repository.dao.allCategories().none { it.excludeStats })
             val category = repository.dao.allCategories().first { it.type == "EXPENSE" }
             repository.category(category.copy(excludeStats = true))

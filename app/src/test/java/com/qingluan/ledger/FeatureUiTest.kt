@@ -104,6 +104,8 @@ class FeatureUiTest {
             vm.entries.value.none { it.id == id }
         }
         compose.onNodeWithText("我的").performClick()
+        compose.onNodeWithContentDescription("设置").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("settings-scroll").assertExists()
         click("数据管理")
         click("回收站")
         until {
@@ -143,18 +145,18 @@ class FeatureUiTest {
         }
         compose.onNode(hasText("收入") and isSelected()).assertExists()
         compose.onNodeWithText("工资").assertExists()
-        compose.onNode(isDialog()).performTouchInput {
-            click(androidx.compose.ui.geometry.Offset(width / 2f, 1f))
-        }
+        compose.onNodeWithContentDescription("关闭记账").performClick()
     }
 
     @Test
     fun advancedSearchAndCsvConsentAreAccessible() {
         val vm = ready()
+        compose.onNodeWithContentDescription("搜索").performClick()
         compose.onNodeWithContentDescription("筛选").performClick()
         compose.onNodeWithText("高级搜索").assertExists()
         compose.onNode(hasText("最小金额") and hasSetTextAction()).performTextReplacement("100")
         compose.onNodeWithText("应用").performClick()
+        compose.onNodeWithTag("search-island").assertExists()
         compose.onNodeWithContentDescription("筛选").performClick()
         compose.onNode(hasText("最小金额") and hasSetTextAction()).assertTextContains("100")
         compose.onNodeWithText("取消").performClick()

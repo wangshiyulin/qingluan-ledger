@@ -23,7 +23,7 @@ class NeutralControlsTest {
             assertEquals(scheme.surfaceContainerHigh, roles.first().container)
             assertEquals(scheme.surfaceContainerHighest, roles.first().accent)
             assertEquals(scheme.onSurface, roles.first().onContainer)
-            assertEquals(scheme.onSurface, scheme.onSurfaceVariant)
+            assertTrue(contrast(scheme.surface, scheme.onSurfaceVariant) >= 4.5f)
             for (role in roles) {
                 assertTrue("$key/$dark normal", contrast(role.container, role.onContainer) >= 4.5f)
                 assertTrue("$key/$dark selected", contrast(role.accent, role.onAccent) >= 4.5f)

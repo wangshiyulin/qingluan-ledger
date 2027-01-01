@@ -40,7 +40,8 @@ class LedgerTest {
 
     @Test
     fun currencyPrecisionAndBoundsAreExact() {
-        assertEquals(178, Currencies.all.size)
+        assertEquals(178, Currencies.all.count { it.code !in Currencies.digitalCodes })
+        assertEquals(6, Currencies.all.count { it.code in Currencies.digitalCodes })
         assertEquals(Currencies.all.size, Currencies.all.map { it.code }.toSet().size)
         assertEquals(123L, Money.parse("123", "JPY"))
         assertEquals("123", Money.text(123, "JPY"))

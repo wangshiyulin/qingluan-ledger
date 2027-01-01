@@ -19,7 +19,10 @@ class AppLogTest {
             repeat(103) {
                 AppLog.record(context, "用户名-银行卡-秘密备注", IllegalArgumentException("秘密密码123"))
             }
+            AppLog.record(context, "周期账单", IllegalStateException("秘密金额"))
             val events = AppLog.read(context)
+            assertEquals("周期账单", events.last().action)
+            assertEquals("本地操作", events.first().action)
             assertEquals(100, events.size)
             val text = AppLog.text(events)
             assertFalse(text.contains("秘密"))

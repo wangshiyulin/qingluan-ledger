@@ -20,7 +20,7 @@ class Release113UiTest {
 
     private fun click(text: String) {
         val node = compose.onNodeWithText(text)
-        if (text in listOf("明细", "洞察", "我的")) node.performClick()
+        if (text in listOf("明细", "统计", "我的")) node.performClick()
         else node.performScrollTo().performClick()
     }
 
@@ -32,43 +32,21 @@ class Release113UiTest {
             vm.categories.value.isNotEmpty()
         }
         click("我的")
+        compose.onNodeWithContentDescription("设置").performClick()
         val personal = compose.onNodeWithText("个性化").fetchSemanticsNode().boundsInRoot
         val categories = compose.onNodeWithText("分类管理").fetchSemanticsNode().boundsInRoot
         val tags = compose.onNodeWithText("标签管理").fetchSemanticsNode().boundsInRoot
-        assertTrue(personal.top < categories.top && categories.top < tags.top)
+        assertTrue(categories.top < tags.top && tags.top < personal.top)
         assertTrue(compose.onAllNodesWithTag("settings-group").fetchSemanticsNodes().size >= 3)
         click("数据管理")
         compose.onNodeWithText("分类管理").assertDoesNotExist()
         compose.onNodeWithText("标签管理").assertDoesNotExist()
         compose.onNodeWithContentDescription("返回").performClick()
         click("个性化")
-        click("配色")
-        compose.onNodeWithTag("palette-system").assertDoesNotExist()
-        compose.onNode(hasTestTag("system-dynamic") and hasAnyAncestor(isDialog())).assertDoesNotExist()
-        compose.onNodeWithTag("palette-slate").performScrollTo().performClick()
-        compose.waitUntil(10000) {
-            compose.onAllNodes(isRoot()).fetchSemanticsNodes()
-            vm.appearance.value.palette == "slate"
-        }
-        compose.onNodeWithText("完成").performClick()
-        compose.onNodeWithTag("system-dynamic").performScrollTo().performClick()
-        compose.waitUntil(10000) {
-            compose.onAllNodes(isRoot()).fetchSemanticsNodes()
-            vm.appearance.value.palette == "system"
-        }
-        compose.onNodeWithTag("manual-palette").assertIsNotEnabled()
-        compose.onNodeWithText("动态配色").assertExists()
-        compose.onNodeWithTag("system-dynamic").performScrollTo().performClick()
-        compose.waitUntil(10000) {
-            compose.onAllNodes(isRoot()).fetchSemanticsNodes()
-            vm.appearance.value.palette == "slate"
-        }
-        compose.onNodeWithTag("manual-palette").assertIsEnabled()
-        click("配色")
-        compose.onNodeWithTag("palette-slate").assertIsSelected()
-        compose.onNodeWithText("完成").performClick()
+        compose.onNodeWithText("动态配色").assertDoesNotExist()
         compose.onNodeWithContentDescription("返回").performClick()
-        compose.onNodeWithTag("transparent-navigation").performTouchInput {
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithTag("ledger-navigation").performTouchInput {
             swipe(
                 Offset(width.toFloat() * 5f / 6f, height.toFloat() / 2),
                 Offset(width.toFloat() / 6f, height.toFloat() / 2),
@@ -79,7 +57,7 @@ class Release113UiTest {
         }
         compose.onNode(hasText("明细") and isSelected()).assertExists()
         // The same tab remains clickable after a drag or cancellation.
-        click("洞察")
-        compose.onNode(hasText("洞察") and isSelected()).assertExists()
+        click("统计")
+        compose.onNode(hasText("统计") and isSelected()).assertExists()
     }
 }

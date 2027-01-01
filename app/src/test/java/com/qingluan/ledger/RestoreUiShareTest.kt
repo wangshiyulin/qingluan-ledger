@@ -22,7 +22,7 @@ class RestoreUiShareTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun categoryPickerUsesThreeEqualColumnsAndHighlightsSelection() {
+    fun shortCategoryPickerUsesDropdownAndHighlightsSelection() {
         compose.runOnUiThread {
             compose.activity.setContent {
                 MaterialTheme {
@@ -36,29 +36,19 @@ class RestoreUiShareTest {
             }
         }
         compose.onNodeWithText("来源分类").performClick()
-        val food =
-            compose
-                .onNode(hasText("餐饮") and hasAnyAncestor(isDialog()))
-                .fetchSemanticsNode()
-                .boundsInRoot
-        val shopping =
-            compose
-                .onNode(hasText("购物") and hasAnyAncestor(isDialog()))
-                .fetchSemanticsNode()
-                .boundsInRoot
-        val transport =
-            compose
-                .onNode(hasText("交通") and hasAnyAncestor(isDialog()))
-                .fetchSemanticsNode()
-                .boundsInRoot
-        val home =
-            compose
-                .onNode(hasText("居住") and hasAnyAncestor(isDialog()))
-                .fetchSemanticsNode()
-                .boundsInRoot
-        assertEquals(food.center.y, shopping.center.y, 1f)
-        assertEquals(food.center.y, transport.center.y, 1f)
-        assertTrue(home.center.y > food.center.y)
+        val rows =
+            listOf("餐饮", "购物", "交通", "居住").map {
+                compose
+                    .onNode(hasText(it) and hasAnyAncestor(hasTestTag("field-menu")))
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+            }
+        rows.chunked(2).forEach { (a, b) ->
+            assertEquals(a.top, b.top, 1f)
+            assertTrue(a.right <= b.left)
+        }
+        assertEquals(rows[0].left, rows[2].left, 1f)
+        assertTrue(rows[0].bottom <= rows[2].top)
         compose.onNode(hasText("餐饮") and isSelected()).assertExists()
     }
 

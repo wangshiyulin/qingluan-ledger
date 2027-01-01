@@ -35,7 +35,7 @@ class RestoreIntegrationTest {
             assertEquals(200L, repo.dao.allEntries().single().amount)
             assertFalse(File(context.filesDir, "restore-journal.json").exists())
             val exported = manager.export()
-            assertEquals(13, JSONObject(exported).getInt("formatVersion"))
+            assertEquals(15, JSONObject(exported).getInt("formatVersion"))
             assertEquals(stored.syncId, CompleteBackup.decode(exported).entries.single().syncId)
             assertTrue(manager.compareRestore(raw).preview.conflicts.isEmpty())
             val stale = manager.compareRestore(raw)
